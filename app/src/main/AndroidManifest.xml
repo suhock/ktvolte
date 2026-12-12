@@ -54,5 +54,9 @@
         </receiver>
         <receiver
             android:name=".PairReceiver"
-            android:exported="false" />    </application>
+            android:exported="false" />
+        <receiver
+            android:name=".ApplyReceiver"
+            android:exported="false" />
+    </application>
 </manifest>

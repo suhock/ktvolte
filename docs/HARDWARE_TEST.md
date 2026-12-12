@@ -71,11 +71,16 @@ Expected: `carrier_volte_available_bool = true` and the exact UA string with lit
 2. Turn Wi-Fi on (trusted network). Expected within ~1 minute: *Applied*.
 3. Optional: on an untrusted Wi-Fi, after a reboot, Android shows "Allow wireless debugging on
    this network?" once. Cancel it. The app must not show it again on the same connection, and
-   it notifies that it is waiting. The log shows `waiting for a trusted Wi-Fi network (no attempt
-   used)` once.
+   after about a minute it notifies "KT VoLTE not applied: Wi-Fi not trusted". The log shows
+   `waiting for a trusted Wi-Fi network (no attempt used)` once.
 4. Continue from 3: leave that Wi-Fi (mobile data on), then join the trusted Wi-Fi. Expected:
    log `left the untrusted Wi-Fi; waiting for the next Wi-Fi`, then *Applied* within about a
    minute of joining. With mobile data off: *Applied* within 15 minutes of joining.
+5. On an untrusted Wi-Fi (not "Always allow"), reboot. When Android's dialog appears, tap
+   **Allow** without ticking "Always allow". Expected: *Applied* within seconds; wireless
+   debugging off again afterwards.
+6. Reboot on the same Wi-Fi and leave the dialog. After about a minute the app's notification
+   appears. Tap **Apply on this Wi-Fi**, then Allow. Expected: *Applied*, the notification gone.
 
 ## 6. Other recovery paths
 

@@ -39,6 +39,12 @@ object Restorer {
     /** One-off job that runs when the phone has left a Wi-Fi where wireless debugging was refused. */
     const val LEFT_WIFI_JOB_ID = 3
 
+    /** Expedited job behind the "Apply on this Wi-Fi" notification button. */
+    const val APPLY_JOB_ID = 4
+
+    /** Notification about Wi-Fi that refused wireless debugging; removed once the config is applied. */
+    const val UNTRUSTED_NOTIFICATION_ID = 3
+
     /**
      * Fallback for moving straight from one Wi-Fi to another (no mobile-data gap).
      * Cheap: on the same untrusted connection a check uses no ADB.
@@ -180,12 +186,23 @@ object Restorer {
         return UNTRUSTED_WAIT_MS
     }
 
-    /** Runs one restoration pass. Returns the delay until the next try, or null when done. */
-    fun run(ctx: Context, force: Boolean, network: Network?): Long? = synchronized(lock) {
+    /**
+     * Runs one restoration pass. Returns the delay until the next try, or null when done.
+     * [force] is a user request (Apply Now, setup, the notification button); [fromNotification] reports the outcome
+     * in a notification, since the user is not looking at the app.
+     */
+    fun run(ctx: Context, force: Boolean, network: Network?, fromNotification: Boolean = false): Long? =
+        synchronized(lock) {
+            runLocked(ctx, force, network, fromNotification)
+        }
+
+    private fun runLocked(ctx: Context, force: Boolean, network: Network?, fromNotification: Boolean): Long? {
         busy = true
-        Adb.cleanup(ctx)
-        try {
-            pass(ctx, force, network)
+        // Turns off wireless debugging left on by a crash or by an Allow tapped after a run stopped waiting.
+        // A user request keeps it instead: withAdb uses it and turns it off afterwards.
+        if (!force) Adb.cleanup(ctx)
+        return try {
+            pass(ctx, force, network, fromNotification)
         } catch (t: Throwable) {
             log(ctx, "unexpected: $t")
             retry(ctx, t.toString())
@@ -194,7 +211,7 @@ object Restorer {
         }
     }
 
-    private fun pass(ctx: Context, force: Boolean, network: Network?): Long? {
+    private fun pass(ctx: Context, force: Boolean, network: Network?, fromNotification: Boolean): Long? {
         val p = prefs(ctx)
         val subs = snapshot(ctx)
         if (subs == null) {
@@ -211,12 +228,16 @@ object Restorer {
         }
         when (plan.action) {
             Action.NONE -> {
+                Adb.cleanup(ctx) // no ADB in this pass
                 p.edit().putInt("attempt", 0).apply()
                 log(ctx, "nothing to do: ${plan.why}")
                 return keepAlive(ctx)
             }
 
-            Action.WAIT -> return retry(ctx, plan.why)
+            Action.WAIT -> {
+                Adb.cleanup(ctx) // no ADB in this pass
+                return retry(ctx, plan.why)
+            }
 
             Action.FIX, Action.REFRESH -> {}
         }
@@ -225,6 +246,12 @@ object Restorer {
             return null
         }
         val handle = (network ?: currentWifi(ctx))?.networkHandle ?: 0L
+        if (handle == 0L) {
+            // Only a user request gets here (automatic runs need Wi-Fi): wireless debugging needs Wi-Fi.
+            log(ctx, "no Wi-Fi: applied on the next trusted Wi-Fi")
+            if (fromNotification) notify(ctx, "KT VoLTE not applied", "Connect to Wi-Fi first.")
+            return 0L
+        }
         if (!force && handle != 0L && handle == p.getLong("untrusted_net", -1)) return waitForTrustedWifi(ctx, handle)
 
         log(ctx, "${plan.action}: ${plan.why} apply=${plan.apply} clear=${plan.clear}")
@@ -241,18 +268,13 @@ object Restorer {
                 log(ctx, "ADB pairing refreshed")
                 return keepAlive(ctx)
             }
-            return record(ctx, plan, res)
+            return record(ctx, plan, res, fromNotification)
         } catch (e: AdbFailure) {
             log(ctx, "ADB: ${e.kind}: ${e.message}")
             return when (e.kind) {
                 AdbFailure.Kind.UNTRUSTED_WIFI -> {
                     p.edit().putLong("untrusted_net", handle).apply()
-                    notify(
-                        ctx,
-                        "Wireless debugging blocked on this Wi-Fi",
-                        "If Android asked, choose \"Always allow on this network\", then tap Apply Now. " +
-                            "Otherwise it is applied when the phone joins a trusted Wi-Fi.",
-                    )
+                    notifyUntrusted(ctx)
                     waitForTrustedWifi(ctx, handle)
                 }
 
@@ -276,7 +298,7 @@ object Restorer {
         }
     }
 
-    private fun record(ctx: Context, plan: Plan, res: Map<String, String>): Long? {
+    private fun record(ctx: Context, plan: Plan, res: Map<String, String>, fromNotification: Boolean): Long? {
         val p = prefs(ctx)
         log(ctx, "broker: " + res.entries.joinToString { "${it.key}=${it.value}" }.ifEmpty { "no result" })
         when (res["result"]) {
@@ -294,6 +316,10 @@ object Restorer {
         if (plan.apply.isNotEmpty()) {
             p.edit().putLong("last_ok", System.currentTimeMillis()).apply()
             log(ctx, "overrides written and effective; IMS ${ims.joinToString()}")
+            ctx.getSystemService(NotificationManager::class.java).cancel(UNTRUSTED_NOTIFICATION_ID)
+            if (fromNotification && ims.all { it == "registered" }) {
+                notify(ctx, "KT VoLTE applied", "IMS registered.")
+            }
             if (ims.any { it != "registered" }) {
                 notify(
                     ctx,
@@ -303,6 +329,40 @@ object Restorer {
             }
         }
         return keepAlive(ctx)
+    }
+
+    /**
+     * Wireless debugging was not allowed on this Wi-Fi. The button repeats the attempt while the user is looking,
+     * so Android's Allow dialog is answered in time.
+     */
+    private fun notifyUntrusted(ctx: Context) {
+        val apply =
+            PendingIntent.getBroadcast(
+                ctx,
+                2,
+                Intent(ctx, ApplyReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        val action = Notification.Action.Builder(null, "Apply on this Wi-Fi", apply).build()
+        notify(
+            ctx,
+            "KT VoLTE not applied: Wi-Fi not trusted",
+            "Tap \"Apply on this Wi-Fi\", then Allow in Android's dialog (\"Always allow\" skips this next time). " +
+                "Otherwise it is applied on the next trusted Wi-Fi.",
+            id = UNTRUSTED_NOTIFICATION_ID,
+        ) {
+            it.addAction(action)
+        }
+    }
+
+    /** Starts the user-requested attempt from the notification button; it outlives a receiver's time budget. */
+    fun scheduleApply(ctx: Context) {
+        val job =
+            JobInfo
+                .Builder(APPLY_JOB_ID, ComponentName(ctx, RestoreJob::class.java))
+                .setExpedited(true)
+                .build()
+        ctx.getSystemService(JobScheduler::class.java).schedule(job)
     }
 
     /** Next visit before Android's ADB authorization timeout would forget the pairing. */
@@ -431,6 +491,7 @@ class RestoreJob : JobService() {
         }
         thread {
             val setup = params.jobId == Restorer.SETUP_JOB_ID
+            val fromNotification = params.jobId == Restorer.APPLY_JOB_ID
             val paired =
                 !setup ||
                     Restorer.setup(
@@ -438,7 +499,8 @@ class RestoreJob : JobService() {
                         params.extras.getInt("port").takeIf { it > 0 },
                         params.extras.getString("code").orEmpty(),
                     )
-            val next = if (paired) Restorer.run(this, setup, params.network) else null
+            val next =
+                if (paired) Restorer.run(this, setup || fromNotification, params.network, fromNotification) else null
             jobFinished(params, false)
             next?.let { Restorer.schedule(this, it) }
         }
@@ -493,5 +555,14 @@ class PairReceiver : BroadcastReceiver() {
             Restorer.notify(ctx, "Pairing…", "Keep the pairing dialog open.", id = 1)
             Restorer.scheduleSetup(ctx, parsed.first, parsed.second)
         }
+    }
+}
+
+/** Not exported: reached only through the "Apply on this Wi-Fi" notification's explicit PendingIntent. */
+class ApplyReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        ctx.getSystemService(NotificationManager::class.java).cancel(Restorer.UNTRUSTED_NOTIFICATION_ID)
+        Restorer.log(ctx, "Apply on this Wi-Fi: requested from the notification")
+        Restorer.scheduleApply(ctx)
     }
 }

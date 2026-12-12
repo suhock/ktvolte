@@ -62,9 +62,16 @@ object Adb {
         runBlocking { Kadb.pair("127.0.0.1", p, code, "KT VoLTE (on-device)") }
     }
 
+    /** How long to wait for adbd after turning wireless debugging on: room to answer Android's Allow dialog. */
+    private const val PROMPT_WAIT_MS = 60_000L
+
     /**
      * Runs [block] with wireless debugging on, then restores the previous state.
-     * Android itself only accepts adb_wifi_enabled=1 on Wi-Fi the user marked "Always allow".
+     *
+     * On Wi-Fi the user marked "Always allow", adbd starts within seconds. On any other Wi-Fi, Android turns the
+     * setting straight back off and shows "Allow wireless debugging on this network?"; tapping Allow (even without
+     * "Always allow") starts adbd for this connection. So a 0 read back after enabling is not a refusal: the run
+     * waits up to [PROMPT_WAIT_MS] for adbd before reporting the Wi-Fi as untrusted.
      */
     fun <T> withAdb(ctx: Context, block: (port: Int) -> T): T {
         init(ctx)
@@ -73,7 +80,10 @@ object Adb {
         // on later builds, adb_wifi_enabled always read 0. So from API 37 on a 0 means "unknown", not "off";
         // a 1 is still trustworthy. Whether wireless debugging is on is then decided by adbd's loopback port.
         val redacted = Build.VERSION.SDK_INT >= 37
+        // On but enabled by this app: an Allow tapped after an earlier run stopped waiting. Use it, then turn it off.
+        val enabledByApp = marker(ctx).exists()
         val wasOn = Settings.Global.getInt(cr, WIFI_SETTING, 0) == 1 || (redacted && findAdbPort() != null)
+        val turnOffAfter = !wasOn || enabledByApp
         if (!wasOn) {
             if (!redacted && Settings.Global.getInt(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 1) {
                 throw AdbFailure(AdbFailure.Kind.DEV_OPTIONS_OFF, "Developer options are off")
@@ -86,33 +96,34 @@ object Adb {
             marker(ctx).createNewFile() // survives a crash, so cleanup() can still turn it off
             Settings.Global.putInt(cr, WIFI_SETTING, 1)
         }
+        var port: Int? = null
         try {
-            var port: Int? = null
-            for (i in 0 until 15) {
-                Thread.sleep(if (i == 0 && !wasOn) 1500 else 1000)
-                if (!redacted && Settings.Global.getInt(cr, WIFI_SETTING, 0) != 1) {
-                    throw AdbFailure(
-                        AdbFailure.Kind.UNTRUSTED_WIFI,
-                        "Android turned wireless debugging off: Wi-Fi missing or not trusted " +
-                            "(\"Always allow on this network\")",
-                    )
-                }
-                port = findAdbPort()
-                if (port != null) break
+            val deadline = System.currentTimeMillis() + if (wasOn) 15_000L else PROMPT_WAIT_MS
+            Thread.sleep(if (wasOn) 0L else 1500L)
+            while (true) {
+                // Before Android 17 a 0 here means adbd is not running yet (dialog open or not answered): skip the scan.
+                if (redacted || Settings.Global.getInt(cr, WIFI_SETTING, 0) == 1) port = findAdbPort()
+                if (port != null || System.currentTimeMillis() >= deadline) break
+                Thread.sleep(1000)
             }
             return block(
-                port ?: throw if (redacted && !wasOn) {
+                port ?: throw if (!wasOn) {
                     AdbFailure(
                         AdbFailure.Kind.UNTRUSTED_WIFI,
-                        "wireless debugging did not start: Wi-Fi missing or not trusted " +
-                            "(\"Always allow on this network\"), or Developer options off",
+                        "wireless debugging did not start within ${PROMPT_WAIT_MS / 1000} s: this Wi-Fi is not " +
+                            "trusted and Android's \"Allow\" was not tapped, or Wi-Fi or Developer options are off",
                     )
                 } else {
                     AdbFailure(AdbFailure.Kind.NO_PORT, "wireless debugging port not found")
                 },
             )
         } finally {
-            if (!wasOn) cleanup(ctx)
+            if (turnOffAfter) {
+                cleanup(ctx)
+                // Android's dialog may still be on screen. If Allow is tapped later, wireless debugging comes on
+                // with no run using it: keep the marker so the next run or boot turns it off (or a forced run uses it).
+                if (port == null && !wasOn) marker(ctx).createNewFile()
+            }
         }
     }
 

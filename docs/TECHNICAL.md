@@ -124,13 +124,20 @@ write, which itself triggers `CARRIER_CONFIG_CHANGED`, causes no loop.
    port during setup. It then connects over TLS with the paired key and runs the broker.
    "Already on" is `adb_wifi_enabled == 1`, or, from API 37, adbd answering on loopback: Android
    17 redacts that setting to 0 for apps (see the limitations table), so a 0 there is "unknown".
-   On API 37+, if adbd does not appear within ~15 s after enabling, the run fails as "Wi-Fi
-   missing or not trusted, or Developer options off", because the app cannot read which.
+   On a Wi-Fi not marked "Always allow", Android sets the value straight back to 0 and shows
+   "Allow wireless debugging on this network?"; **Allow** (even without "Always allow") starts
+   adbd for that connection. So a 0 read back is not treated as a refusal: the run waits up to
+   60 s for adbd. If none appears, it fails as untrusted Wi-Fi (on API 37+ the message also
+   names Wi-Fi or Developer options being off, because the app cannot read which).
 5. The broker re-checks MCC/MNC under the shell identity, checks that no call is active, writes
    the bundle, polls the effective values (up to 5 s), restarts IMS once for each written slot
    (never during a call; the modem is not cycled), then polls IMS registration (up to 30 s).
 6. `adb_wifi_enabled` is restored to its previous value. A marker file survives a crash, so the
    next run or the next boot turns wireless debugging back off if the app was killed mid-run.
+   The marker is also kept after a 60 s wait ran out, because Android's dialog stays on screen:
+   if Allow is tapped later, wireless debugging comes on with no run using it. The next
+   automatic run or boot turns it off; a user-requested run uses it instead (no second dialog)
+   and turns it off afterwards.
 7. Results are recorded separately: "override written", "effective" (`verified`), and
    "IMS registered". The Android VoLTE toggle is never used as evidence.
 
@@ -155,6 +162,13 @@ appears at most once per connection, and the app **waits without using up attemp
 
 Connection marks are reset at boot, because network handles restart from the same numbers.
 
+The notification for this case ("KT VoLTE not applied: Wi-Fi not trusted") has an **Apply on
+this Wi-Fi** button. It starts an expedited job (`APPLY_JOB_ID`) that runs like Apply Now,
+ignoring the connection mark: it turns wireless debugging on, so Android's dialog appears while
+the user is looking, and waits up to 60 s for Allow. This makes a reboot on any Wi-Fi cost two
+taps. The notification is removed once the configuration is applied by any run. Apply Now in
+the app behaves the same way.
+
 Rejected design: a `PendingIntent` network callback (`registerNetworkCallback(request,
 PendingIntent)`) cannot detect "a new Wi-Fi arrived". ConnectivityService sends it once, at once
 for an already connected matching network, and releases the request about 5 s after the send
@@ -178,7 +192,7 @@ happens.
 | `overrideConfig` rejected when the binder uid is the shell | Android 17 | Broker uses the app uid with shell permissions |
 | `stopDelegateShellPermissionIdentity()` removed | Android 17 | Not used |
 | `am instrument` force-stops the target without `--no-restart` | All | `--no-restart` (Android 12+) |
-| Wireless debugging needs Wi-Fi the user trusted ("Always allow on this network"), **per BSSID** | Android 11+ | Mesh / multi-AP networks need "Always allow" once per access point. The app waits for trusted Wi-Fi; **with no trusted Wi-Fi after a reboot, VoLTE stays off until you reach one** |
+| Wireless debugging needs Wi-Fi the user trusted ("Always allow on this network"), **per BSSID** | Android 11+ | Mesh / multi-AP networks need "Always allow" once per access point. The app waits for trusted Wi-Fi. On other Wi-Fi, tapping Allow once in Android's dialog (or the app's "Apply on this Wi-Fi" button, then Allow) applies it for that connection; **with no Wi-Fi at all after a reboot, VoLTE stays off until you reach Wi-Fi** |
 | Wireless debugging cannot start without Wi-Fi at all | Android 11–17 | Same as above |
 | Developer options must stay enabled | All | Turning Developer options off disables ADB; the app reports it (on Android 17 only as "wireless debugging did not start", see below) |
 | Developer state redacted for third-party apps: `development_settings_enabled` and `adb_wifi_enabled` read 0 | Android 17 QPR1+ (confirmed on Pixel 9 Pro, `CP4A.261205.008.B2`) | From API 37 a 0 is treated as unknown; whether wireless debugging is on is decided by adbd's loopback TLS port. A 1 is still trusted. Writing `adb_wifi_enabled` with `WRITE_SECURE_SETTINGS` still works |

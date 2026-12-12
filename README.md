@@ -74,9 +74,12 @@ the overrides on the KT slot and disables automatic restoration), and **Diagnost
 
 * After a reboot, restoration needs **trusted Wi-Fi**. Android does not run wireless debugging
   without Wi-Fi. Without Wi-Fi the app waits, and VoLTE stays off until you reach trusted Wi-Fi.
-  If the phone is first on a Wi-Fi that is not trusted, Android asks once whether to allow
-  wireless debugging there; the app then waits for free and restores within seconds of the next
-  Wi-Fi connection after you leave it (with mobile data on), or within 15 minutes otherwise.
+  On a Wi-Fi that is not trusted, Android asks "Allow wireless debugging on this network?".
+  Tap **Allow** within a minute and the app applies the configuration for that connection
+  (tick "Always allow" to skip the question next time). If you miss it, the app notifies you:
+  tap **Apply on this Wi-Fi** in that notification, then Allow. Otherwise it waits for free and
+  restores within seconds of the next Wi-Fi connection after you leave (with mobile data on),
+  or within 15 minutes otherwise.
 * If Android revokes the pairing (e.g. "Revoke USB debugging authorizations"), the app notifies
   you and you run setup again.
 * Everything is listed in the limitations table in [docs/TECHNICAL.md](docs/TECHNICAL.md#android-version-specific-limitations).

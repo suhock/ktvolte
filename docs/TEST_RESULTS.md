@@ -3,8 +3,8 @@
 ## Automated
 
 Command: `./gradlew testDebugUnitTest :spake2:test lintDebug assembleRelease`  
-Environment: OpenJDK 21.0.13, Gradle 9.9.4, AGP 9.5.3, Kotlin 2.4.21, run 2026-12-11 on app 1.0.4
-(`net.suhock.ktvolte`, clean build).
+Environment: OpenJDK 21.0.13, Gradle 9.9.4, AGP 9.5.3, Kotlin 2.4.21, run 2026-12-12 on app 1.0.5
+(`net.suhock.ktvolte`), with `spotlessCheck`.
 
 **66 passed, 0 failed.** Lint: 0 errors, 4 warnings:
 
@@ -133,6 +133,24 @@ Package rename: from 1.0.4 the application ID is `net.suhock.ktvolte` (was `dev.
 Android treats it as a different app, so it installs next to the old one and needs its own
 pairing and setup. The renamed build was checked on the emulator: launch, KT detection, the
 fixed icon, no crashes.
+
+### Allow once on an untrusted Wi-Fi (app 1.0.5)
+
+Setup as above: after "Revoke USB debugging authorizations" the app was re-paired with wireless
+debugging allowed for that connection only ("Always allow" not ticked), so every reboot started
+on an untrusted Wi-Fi. The revoke also removes the app's pairing: the first boot after it
+reached adbd one second after Allow and was then rejected as not paired, as expected.
+
+| Check | Result |
+|---|---|
+| Reboot, tap Allow (not "Always") in Android's boot dialog | Pass: dialog 13 s after boot; Allow 10:38:34; override 10:38:37; wireless debugging off 10:39:11 |
+| Reboot, dialog left unanswered | Pass: after 60 s `ADB: UNTRUSTED_WIFI … did not start within 60 s`, no attempt used, notification "KT VoLTE not applied: Wi-Fi not trusted"; Android's dialog still on screen |
+| Then Cancel on that dialog, **Apply on this Wi-Fi** in the notification, Allow | Pass: button 10:41:23, new dialog at once, Allow 10:41:25, override 10:41:28, wireless debugging off; the "not trusted" notification replaced |
+| Reboot, dialog left unanswered, Allow tapped after the app gave up, then the button | Pass: wireless debugging came on with no run using it; the button run used it **without a second dialog**, override 3 s later, then turned it off |
+| Crashes | None in `logcat -b crash` |
+
+Not tested: an Allow tapped late and never followed by the button (the next automatic run or
+boot should turn wireless debugging off; until then it stays on, up to the 15-minute check).
 
 ## Pixel 9 Pro (Android 17)
 
