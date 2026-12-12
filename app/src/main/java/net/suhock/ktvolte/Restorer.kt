@@ -75,7 +75,7 @@ object Restorer {
         prefs(ctx).edit().putLong("log_rev", System.nanoTime()).apply() // lets the UI refresh
     }
 
-    fun stamp(ms: Long): String = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(Date(ms))
+    fun stamp(ms: Long): String = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(ms))
 
     /** Active subscriptions with their effective config, or null without READ_PHONE_STATE. */
     fun snapshot(ctx: Context): List<Sub>? {

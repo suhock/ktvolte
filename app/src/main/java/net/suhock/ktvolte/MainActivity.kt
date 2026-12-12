@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.format.DateUtils
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
@@ -158,8 +159,8 @@ class MainActivity : Activity() {
             R.id.ims,
             when (ims) {
                 null -> getString(R.string.value_unknown)
-                true -> getString(R.string.value_registered, Restorer.stamp(imsAt))
-                false -> getString(R.string.value_not_registered, Restorer.stamp(imsAt))
+                true -> getString(R.string.value_registered, time(imsAt))
+                false -> getString(R.string.value_not_registered, time(imsAt))
             },
         )
         set(
@@ -173,7 +174,7 @@ class MainActivity : Activity() {
                 },
             ),
         )
-        set(R.id.last, if (lastOk > 0) Restorer.stamp(lastOk) else getString(R.string.value_never))
+        set(R.id.last, if (lastOk > 0) time(lastOk) else getString(R.string.value_never))
         set(R.id.auto_state, getString(if (auto) R.string.value_on else R.string.value_off))
         findViewById<Button>(R.id.auto).setText(if (auto) R.string.auto_disable else R.string.auto_enable)
 
@@ -352,6 +353,15 @@ class MainActivity : Activity() {
             else -> R.string.value_missing
         },
     )
+
+    /** A time in the phone's own format and language: "11:45 AM" today, "Dec 12, 11:45 AM" otherwise. */
+    private fun time(ms: Long): String {
+        val today = DateUtils.isToday(ms)
+        val flags =
+            DateUtils.FORMAT_SHOW_TIME or
+                if (today) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
+        return DateUtils.formatDateTime(this, ms, flags)
+    }
 
     private fun describe(sub: Sub) =
         getString(if (sub.embedded) R.string.value_slot_esim else R.string.value_slot_sim, sub.slot + 1)

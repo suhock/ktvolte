@@ -72,8 +72,8 @@ Below it, **Details**:
 | VoLTE setting | Effective value of `carrier_volte_available_bool` read from Android: Applied / Not applied |
 | KT user agent | Effective value of `ims.ims_user_agent_string`: Applied / Not applied |
 | VoLTE registration | Reported by the IMS stack during the last run in this boot: Registered / Not registered / Unknown. It is *not* inferred from the VoLTE switch |
-| Without this app | KT's own values, read once per boot before the app writes anything: *VoLTE off*, *VoLTE on, but without the KT user agent*, or *Both already set*, in which case the top line says the app is not needed any more |
-| Last applied | When both values were last written **and** verified |
+| KT's own settings on this phone | KT's values without this app's override, read once per boot before the app writes anything: *VoLTE off* or *VoLTE on but without the KT user agent* (the app is needed), or *already set* (it isn't, and the top line says so). Until the first restart after installing: *Checked at the next restart* |
+| Last applied | When both values were last written **and** verified, in the phone's own date and time format |
 | Automatic restoration | On / Off |
 
 Buttons: **Turn on/off automatic restoration**, **Restore defaults** (clears the overrides on

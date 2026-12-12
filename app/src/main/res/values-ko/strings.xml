@@ -38,7 +38,7 @@
     <string name="label_volte">VoLTE 설정</string>
     <string name="label_ua">KT 사용자 에이전트</string>
     <string name="label_ims">VoLTE 등록</string>
-    <string name="label_native">앱 없이</string>
+    <string name="label_native">이 휴대전화의 KT 기본 설정</string>
     <string name="label_last">마지막 적용</string>
     <string name="label_auto">자동 복원</string>
     <string name="value_applied">적용됨</string>
@@ -53,10 +53,10 @@
     <string name="value_not_registered">등록되지 않음(%1$s 확인)</string>
     <string name="value_slot_sim">슬롯 %1$d SIM</string>
     <string name="value_slot_esim">슬롯 %1$d eSIM</string>
-    <string name="native_unknown">휴대전화가 켜진 후 확인하지 않음</string>
-    <string name="native_volte_off">VoLTE 꺼짐</string>
-    <string name="native_needs_ua">VoLTE 켜짐, KT 사용자 에이전트 없음</string>
-    <string name="native_has_all">둘 다 이미 설정됨: 앱이 필요하지 않음</string>
+    <string name="native_unknown">다음에 다시 시작할 때 확인</string>
+    <string name="native_volte_off">VoLTE 꺼짐: 이 앱이 필요합니다</string>
+    <string name="native_needs_ua">VoLTE는 켜져 있지만 KT 사용자 에이전트가 없음: 이 앱이 필요합니다</string>
+    <string name="native_has_all">VoLTE와 KT 사용자 에이전트가 이미 설정됨: 이 앱이 필요하지 않습니다</string>
 
     <string name="restore_title">기본값으로 복원할까요?</string>
     <string name="restore_message">KT SIM에서 이 앱의 설정(및 해당 SIM 슬롯의 다른 런타임 재정의)을 삭제하고 자동 복원을 끕니다.</string>

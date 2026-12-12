@@ -42,7 +42,7 @@
     <string name="label_volte">VoLTE setting</string>
     <string name="label_ua">KT user agent</string>
     <string name="label_ims">VoLTE registration</string>
-    <string name="label_native">Without this app</string>
+    <string name="label_native">KT\'s own settings on this phone</string>
     <string name="label_last">Last applied</string>
     <string name="label_auto">Automatic restoration</string>
     <string name="value_applied">Applied</string>
@@ -57,10 +57,10 @@
     <string name="value_not_registered">Not registered (checked %1$s)</string>
     <string name="value_slot_sim">Slot %1$d SIM</string>
     <string name="value_slot_esim">Slot %1$d eSIM</string>
-    <string name="native_unknown">Not checked since the phone started</string>
-    <string name="native_volte_off">VoLTE off</string>
-    <string name="native_needs_ua">VoLTE on, but without the KT user agent</string>
-    <string name="native_has_all">Both already set: the app isn\'t needed</string>
+    <string name="native_unknown">Checked at the next restart</string>
+    <string name="native_volte_off">VoLTE off, so this app is needed</string>
+    <string name="native_needs_ua">VoLTE on but without the KT user agent, so this app is needed</string>
+    <string name="native_has_all">VoLTE and the KT user agent already set, so this app isn\'t needed</string>
 
     <!-- Restore defaults dialog. -->
     <string name="restore_title">Restore defaults?</string>

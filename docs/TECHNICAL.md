@@ -182,7 +182,7 @@ tested), in this order: no phone permission, no KT SIM, KT's own config already 
 applied (ready once IMS is registered), applying, setup incomplete, automatic restoration off,
 no Wi-Fi, current Wi-Fi refused wireless debugging, otherwise not applied yet.
 
-"Without this app" is read once per boot by `Restorer.recordNative()`, from the first loaded
+"KT's own settings on this phone" is read once per boot by `Restorer.recordNative()`, from the first loaded
 KT config after `BOOT_COMPLETED` and before the app's first write that boot (the override does
 not survive a reboot, so that is KT's own value). It is recorded only after the app has seen
 this boot's `BOOT_COMPLETED`: after an install, a data wipe or the move from `dev.ktvolte` in the
