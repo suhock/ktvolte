@@ -17,8 +17,8 @@ android {
         applicationId = "net.suhock.ktvolte"
         minSdk = 35 // Android 15+; the target device runs Android 16/17
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.7"
+        versionCode = 9
+        versionName = "1.0.8"
     }
 
     signingConfigs {

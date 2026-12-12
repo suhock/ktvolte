@@ -126,5 +126,6 @@
     <string name="tile_no_kt">KT SIM 없음</string>
     <string name="tile_not_needed">필요 없음</string>
 
+    <string name="about_title">정보 및 라이선스</string>
     <string name="share_subject">KT VoLTE 진단 로그</string>
 </resources>

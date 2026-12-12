@@ -138,5 +138,6 @@
     <string name="tile_no_kt">No KT SIM</string>
     <string name="tile_not_needed">Not needed</string>
 
+    <string name="about_title">About &amp; licences</string>
     <string name="share_subject">KT VoLTE diagnostic log</string>
 </resources>

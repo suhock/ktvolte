@@ -49,6 +49,7 @@
         <Button android:id="@+id/restore" style="@style/Action" android:text="@string/restore_defaults" />
         <Button android:id="@+id/log_toggle" style="@style/Action" android:text="@string/show_log" />
         <Button android:id="@+id/share_log" style="@style/Action" android:text="@string/share_log" />
+        <Button android:id="@+id/about" style="@style/Action" android:text="@string/about_title" />
 
         <TextView
             android:id="@+id/log"

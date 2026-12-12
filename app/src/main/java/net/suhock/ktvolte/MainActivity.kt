@@ -61,6 +61,7 @@ class MainActivity : Activity() {
             findViewById<Button>(R.id.log_toggle).setText(if (show) R.string.hide_log else R.string.show_log)
         }
         click(R.id.share_log, ::shareLog)
+        click(R.id.about) { startActivity(Intent(this, AboutActivity::class.java)) }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

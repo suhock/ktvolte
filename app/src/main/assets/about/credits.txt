@@ -1,0 +1,59 @@
+KT VoLTE {version}
+
+Licensed under the GNU General Public License v3.0 or later (full text below).
+You may redistribute and change it under those terms. Whoever gives you this app
+must also offer you its source code (GPL-3.0, section 6).
+
+THANKS
+
+This app builds on the work of these projects:
+
+• IMS for Pixel, by svenuks
+  https://github.com/svenuks/ImsForPixel
+  The approach this app follows: an on-device ADB client, paired once over
+  wireless debugging, that runs an instrumentation borrowing the shell's
+  permissions to override the carrier configuration. Also the ideas of
+  resetting IMS per SIM slot, guarding Instrumentation.finish(), and a Quick
+  Settings tile.
+
+• Pixel IMS (pixel-volte-patch), by kyujin-cho, GPL-3.0
+  https://github.com/kyujin-cho/pixel-volte-patch
+  Carrier-configuration override knowledge, the broker instrumentation and how
+  it connects UiAutomation (adapted code, see below), the Android 17 platform
+  changes, and the evidence that persistent overrides are refused on retail
+  builds.
+
+• KeepADB, by m00sfett, AGPL-3.0
+  https://github.com/m00sfett/KeepADB
+  Turning wireless debugging on and off with WRITE_SECURE_SETTINGS, the
+  loopback scan that finds wireless debugging's port (adapted code, see
+  below), ADB key expiry, and how Android trusts Wi-Fi networks.
+
+ADAPTED CODE
+
+• Adb.kt, findAdbPort() and speaksAdbTls(): adapted from KeepADB's
+  LoopbackAdbScan.java (AGPL-3.0). This part stays under AGPL-3.0; it is
+  combined with the rest of the app as GPL-3.0 section 13 allows.
+
+• Broker.kt, the onCreate()/start() structure and connectUiAutomation():
+  adapted from Pixel IMS's BrokerInstrumentation.kt (GPL-3.0).
+
+LIBRARIES INCLUDED IN THE APP
+
+• Kadb, by flyfishxu: Apache-2.0
+• spake2-java, by Flyfish233: GPL-3.0
+• curve25519-elisabeth and ed25519-elisabeth, by Jack Grigg: MIT
+  (curve25519-elisabeth includes code under BSD-3-Clause and CC0, see below)
+• Bouncy Castle (bcprov, bcpkix, bcutil): MIT
+• AndroidHiddenApiBypass, by LSPosed: Apache-2.0
+• Okio, by Square: Apache-2.0
+• Kotlin standard library and kotlinx.coroutines, by JetBrains: Apache-2.0
+• AndroidX libraries, by Google: Apache-2.0
+
+ALSO HELPFUL
+
+• The Android Open Source Project (Apache-2.0): the telephony, ADB, Settings
+  and SystemUI sources and behaviour this app relies on.
+• Reports by the authors of porter, JemRec, freeRASP and LADB, and an
+  article by ssmapps, which explained how Android 17 hides Developer options
+  from apps.
