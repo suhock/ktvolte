@@ -91,6 +91,62 @@ object Policy {
     }
 }
 
+/** The one-line state the screen and the Quick Settings tile lead with. */
+enum class Headline {
+    NO_PERMISSION,
+    NO_KT,
+    NOT_NEEDED,
+    READY,
+    APPLIED,
+    APPLYING,
+    SETUP_NEEDED,
+    AUTO_OFF,
+    NO_WIFI,
+    UNTRUSTED_WIFI,
+    NOT_APPLIED,
+}
+
+/** What the phone does with KT's own configuration, recorded before the app's first write after a boot. */
+enum class Native { UNKNOWN, VOLTE_OFF, NEEDS_UA, HAS_ALL }
+
+object Status {
+    /**
+     * [subs] is null without the phone permission. [imsRegistered] is null when not checked since boot.
+     * [untrustedHere] is true when the current Wi-Fi refused wireless debugging.
+     */
+    fun headline(
+        subs: List<Sub>?,
+        setupDone: Boolean,
+        auto: Boolean,
+        busy: Boolean,
+        onWifi: Boolean,
+        untrustedHere: Boolean,
+        imsRegistered: Boolean?,
+        native: Native,
+    ): Headline {
+        val kt = subs?.filter { it.isKt } ?: return Headline.NO_PERMISSION
+        return when {
+            kt.isEmpty() -> Headline.NO_KT
+            native == Native.HAS_ALL -> Headline.NOT_NEEDED
+            kt.all { it.applied } -> if (imsRegistered == true) Headline.READY else Headline.APPLIED
+            busy -> Headline.APPLYING
+            !setupDone -> Headline.SETUP_NEEDED
+            !auto -> Headline.AUTO_OFF
+            !onWifi -> Headline.NO_WIFI
+            untrustedHere -> Headline.UNTRUSTED_WIFI
+            else -> Headline.NOT_APPLIED
+        }
+    }
+
+    /** Classifies KT's own values (no override of this app in place yet). */
+    fun native(kt: List<Sub>): Native = when {
+        kt.isEmpty() -> Native.UNKNOWN
+        kt.all { it.applied } -> Native.HAS_ALL
+        kt.all { it.volteOk } -> Native.NEEDS_UA
+        else -> Native.VOLTE_OFF
+    }
+}
+
 /** Bounded exponential backoff: 30 s, 1 min, 2 min, ... capped at 1 h, at most 30 tries (about a day). */
 object Retry {
     const val BASE_MS = 30_000L

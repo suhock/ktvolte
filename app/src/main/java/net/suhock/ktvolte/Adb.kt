@@ -65,6 +65,14 @@ object Adb {
     /** How long to wait for adbd after turning wireless debugging on: room to answer Android's Allow dialog. */
     private const val PROMPT_WAIT_MS = 60_000L
 
+    /** adbd on trusted Wi-Fi starts within a few seconds; later than this, someone answered Android's dialog. */
+    private const val PROMPTED_AFTER_MS = 6_000L
+
+    /** Whether the last [withAdb] that turned wireless debugging on needed Android's Allow (this Wi-Fi not trusted). */
+    @Volatile
+    var lastNeededAllow = false
+        private set
+
     /**
      * Runs [block] with wireless debugging on, then restores the previous state.
      *
@@ -98,13 +106,20 @@ object Adb {
         }
         var port: Int? = null
         try {
-            val deadline = System.currentTimeMillis() + if (wasOn) 15_000L else PROMPT_WAIT_MS
+            val start = System.currentTimeMillis()
+            val deadline = start + if (wasOn) 15_000L else PROMPT_WAIT_MS
+            var refused = false
             Thread.sleep(if (wasOn) 0L else 1500L)
             while (true) {
                 // Before Android 17 a 0 here means adbd is not running yet (dialog open or not answered): skip the scan.
-                if (redacted || Settings.Global.getInt(cr, WIFI_SETTING, 0) == 1) port = findAdbPort()
+                val settingOn = !redacted && Settings.Global.getInt(cr, WIFI_SETTING, 0) == 1
+                if (!redacted && !settingOn) refused = true
+                if (redacted || settingOn) port = findAdbPort()
                 if (port != null || System.currentTimeMillis() >= deadline) break
                 Thread.sleep(1000)
+            }
+            if (!wasOn && port != null) {
+                lastNeededAllow = refused || System.currentTimeMillis() - start > PROMPTED_AFTER_MS
             }
             return block(
                 port ?: throw if (!wasOn) {

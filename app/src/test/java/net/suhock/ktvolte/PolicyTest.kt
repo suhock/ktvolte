@@ -179,3 +179,51 @@ private fun plan(
     lastAdb: Long = 1_000L,
     timeout: Long = 604_800_000L,
 ) = Policy.plan(subs, auto, force, paired, now, lastAdb, timeout)
+
+class StatusTest {
+    private val kt = Sub(1, 0, "450", "08")
+    private val applied = kt.copy(volte = true, ua = Kt.UA)
+
+    private fun headline(
+        subs: List<Sub>? = listOf(kt),
+        setupDone: Boolean = true,
+        auto: Boolean = true,
+        busy: Boolean = false,
+        onWifi: Boolean = true,
+        untrustedHere: Boolean = false,
+        ims: Boolean? = null,
+        native: Native = Native.VOLTE_OFF,
+    ) = Status.headline(subs, setupDone, auto, busy, onWifi, untrustedHere, ims, native)
+
+    @Test fun noPermission() = assertEquals(Headline.NO_PERMISSION, headline(subs = null))
+
+    @Test fun noKt() = assertEquals(Headline.NO_KT, headline(subs = listOf(kt.copy(mnc = "05"))))
+
+    @Test fun readyOnlyWhenImsRegistered() {
+        assertEquals(Headline.READY, headline(subs = listOf(applied), ims = true))
+        assertEquals(Headline.APPLIED, headline(subs = listOf(applied), ims = false))
+        assertEquals(Headline.APPLIED, headline(subs = listOf(applied), ims = null))
+    }
+
+    @Test fun nativeConfigMakesAppUnneeded() =
+        assertEquals(Headline.NOT_NEEDED, headline(subs = listOf(applied), native = Native.HAS_ALL))
+
+    @Test fun appliedWinsOverMissingSetup() =
+        assertEquals(Headline.APPLIED, headline(subs = listOf(applied), setupDone = false))
+
+    @Test fun reasonsInOrder() {
+        assertEquals(Headline.APPLYING, headline(busy = true, setupDone = false))
+        assertEquals(Headline.SETUP_NEEDED, headline(setupDone = false, auto = false))
+        assertEquals(Headline.AUTO_OFF, headline(auto = false, onWifi = false))
+        assertEquals(Headline.NO_WIFI, headline(onWifi = false, untrustedHere = true))
+        assertEquals(Headline.UNTRUSTED_WIFI, headline(untrustedHere = true))
+        assertEquals(Headline.NOT_APPLIED, headline())
+    }
+
+    @Test fun nativeClassification() {
+        assertEquals(Native.UNKNOWN, Status.native(emptyList()))
+        assertEquals(Native.VOLTE_OFF, Status.native(listOf(kt.copy(volte = false))))
+        assertEquals(Native.NEEDS_UA, Status.native(listOf(kt.copy(volte = true, ua = "stock"))))
+        assertEquals(Native.HAS_ALL, Status.native(listOf(applied)))
+    }
+}

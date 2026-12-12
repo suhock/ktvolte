@@ -10,29 +10,51 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <TextView style="@style/Label" android:text="Carrier" />
+        <TextView android:id="@+id/headline" style="@style/Headline" />
+        <TextView android:id="@+id/detail" style="@style/Detail" />
+        <Button android:id="@+id/apply" style="@style/Action" android:text="@string/apply_now" />
+
+        <LinearLayout
+            android:id="@+id/setup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView style="@style/Section" android:text="@string/section_setup" />
+            <LinearLayout
+                android:id="@+id/setup_steps"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <TextView style="@style/Section" android:text="@string/section_details" />
+        <TextView style="@style/Label" android:text="@string/label_sim" />
         <TextView android:id="@+id/carrier" style="@style/Value" />
-        <TextView style="@style/Label" android:text="VoLTE configuration (carrier_volte_available_bool)" />
+        <TextView style="@style/Label" android:text="@string/label_volte" />
         <TextView android:id="@+id/volte" style="@style/Value" />
-        <TextView style="@style/Label" android:text="SIP user agent (ims.ims_user_agent_string)" />
+        <TextView style="@style/Label" android:text="@string/label_ua" />
         <TextView android:id="@+id/ua" style="@style/Value" />
-        <TextView style="@style/Label" android:text="IMS registration" />
+        <TextView style="@style/Label" android:text="@string/label_ims" />
         <TextView android:id="@+id/ims" style="@style/Value" />
-        <TextView style="@style/Label" android:text="Last successful application" />
+        <TextView style="@style/Label" android:text="@string/label_native" />
+        <TextView android:id="@+id/native_config" style="@style/Value" />
+        <TextView style="@style/Label" android:text="@string/label_last" />
         <TextView android:id="@+id/last" style="@style/Value" />
-        <TextView style="@style/Label" android:text="Automatic restoration" />
+        <TextView style="@style/Label" android:text="@string/label_auto" />
         <TextView android:id="@+id/auto_state" style="@style/Value" />
 
-        <Button android:id="@+id/pair" style="@style/Action" android:text="One-time setup: pair with wireless debugging" />
-        <Button android:id="@+id/apply" style="@style/Action" android:text="Apply Now" />
-        <Button android:id="@+id/auto" style="@style/Action" android:text="Disable automatic restoration" />
-        <Button android:id="@+id/restore" style="@style/Action" android:text="Restore Defaults" />
-        <Button android:id="@+id/log_toggle" style="@style/Action" android:text="Diagnostic log" />
+        <Button android:id="@+id/auto" style="@style/Action" />
+        <Button android:id="@+id/restore" style="@style/Action" android:text="@string/restore_defaults" />
+        <Button android:id="@+id/log_toggle" style="@style/Action" android:text="@string/show_log" />
+        <Button android:id="@+id/share_log" style="@style/Action" android:text="@string/share_log" />
 
         <TextView
             android:id="@+id/log"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:fontFamily="monospace"
             android:textIsSelectable="true"
             android:textSize="11sp"

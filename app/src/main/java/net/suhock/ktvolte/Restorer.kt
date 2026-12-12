@@ -21,6 +21,8 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.PersistableBundle
+import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.telephony.CarrierConfigManager
 import android.telephony.SubscriptionManager
@@ -44,6 +46,9 @@ object Restorer {
 
     /** Notification about Wi-Fi that refused wireless debugging; removed once the config is applied. */
     const val UNTRUSTED_NOTIFICATION_ID = 3
+
+    private const val CHANNEL_ACTION = "action"
+    private const val CHANNEL_INFO = "info"
 
     /**
      * Fallback for moving straight from one Wi-Fi to another (no mobile-data gap).
@@ -122,6 +127,7 @@ object Restorer {
     fun check(ctx: Context, reason: String) {
         if (busy) return
         val subs = snapshot(ctx) ?: return
+        recordNative(ctx, subs)
         val plan = plan(ctx, subs, false)
         when (plan.action) {
             Action.FIX, Action.REFRESH -> {
@@ -156,7 +162,7 @@ object Restorer {
         val delay = Retry.delayMs(attempt)
         p.edit().putInt("attempt", attempt + 1).apply()
         if (delay == null) {
-            notify(ctx, "Automatic restoration gave up", "$why. Tap Apply Now when the cause is fixed.")
+            notify(ctx, ctx.getString(R.string.n_gave_up_title), ctx.getString(R.string.n_gave_up_text, why))
             log(ctx, "giving up after $attempt attempts: $why")
         } else {
             log(ctx, "retry #${attempt + 1} in ${delay / 1000} s: $why")
@@ -218,6 +224,7 @@ object Restorer {
             log(ctx, "READ_PHONE_STATE missing: run setup")
             return null
         }
+        recordNative(ctx, subs)
         val plan = plan(ctx, subs, force)
         if (force) {
             val described =
@@ -242,14 +249,16 @@ object Restorer {
             Action.FIX, Action.REFRESH -> {}
         }
         if (!p.getBoolean("paired", false)) {
-            notify(ctx, "KT VoLTE setup needed", "Not paired with wireless debugging")
+            notify(ctx, ctx.getString(R.string.n_setup_title), ctx.getString(R.string.n_setup_text))
             return null
         }
         val handle = (network ?: currentWifi(ctx))?.networkHandle ?: 0L
         if (handle == 0L) {
             // Only a user request gets here (automatic runs need Wi-Fi): wireless debugging needs Wi-Fi.
             log(ctx, "no Wi-Fi: applied on the next trusted Wi-Fi")
-            if (fromNotification) notify(ctx, "KT VoLTE not applied", "Connect to Wi-Fi first.")
+            if (fromNotification) {
+                notify(ctx, ctx.getString(R.string.n_no_wifi_title), ctx.getString(R.string.n_no_wifi_text))
+            }
             return 0L
         }
         if (!force && handle != 0L && handle == p.getLong("untrusted_net", -1)) return waitForTrustedWifi(ctx, handle)
@@ -262,6 +271,7 @@ object Restorer {
             val res =
                 Adb.withAdb(ctx) { port ->
                     p.edit().putLong("last_adb", System.currentTimeMillis()).apply()
+                    if (plan.apply.isNotEmpty()) p.edit().putLong("last_write", System.currentTimeMillis()).apply()
                     if (plan.action == Action.REFRESH) emptyMap() else Parse.instrumentResults(Adb.shell(port, command))
                 }
             if (plan.action == Action.REFRESH) {
@@ -282,14 +292,14 @@ object Restorer {
                     p.edit().putBoolean("paired", false).apply()
                     notify(
                         ctx,
-                        "KT VoLTE needs re-pairing",
-                        "Android no longer trusts the app's ADB key. Open the app and run setup.",
+                        ctx.getString(R.string.n_repair_title),
+                        ctx.getString(R.string.n_repair_text),
                     )
                     null
                 }
 
                 AdbFailure.Kind.NO_PERMISSION, AdbFailure.Kind.DEV_OPTIONS_OFF -> {
-                    notify(ctx, "KT VoLTE cannot restore", e.message ?: "")
+                    notify(ctx, ctx.getString(R.string.n_cannot_title), e.message ?: "")
                     null
                 }
 
@@ -318,15 +328,22 @@ object Restorer {
             log(ctx, "overrides written and effective; IMS ${ims.joinToString()}")
             ctx.getSystemService(NotificationManager::class.java).cancel(UNTRUSTED_NOTIFICATION_ID)
             if (fromNotification && ims.all { it == "registered" }) {
-                notify(ctx, "KT VoLTE applied", "IMS registered.")
+                notify(
+                    ctx,
+                    ctx.getString(R.string.n_applied_title),
+                    ctx.getString(R.string.n_applied_text),
+                    info = true,
+                )
             }
             if (ims.any { it != "registered" }) {
                 notify(
                     ctx,
-                    "KT VoLTE applied, IMS not registered",
-                    "Config is in place but IMS reports ${ims.joinToString()}.",
+                    ctx.getString(R.string.n_ims_title),
+                    ctx.getString(R.string.n_ims_text),
+                    info = true,
                 )
             }
+            suggestAlwaysAllow(ctx)
         }
         return keepAlive(ctx)
     }
@@ -343,12 +360,11 @@ object Restorer {
                 Intent(ctx, ApplyReceiver::class.java),
                 PendingIntent.FLAG_IMMUTABLE,
             )
-        val action = Notification.Action.Builder(null, "Apply on this Wi-Fi", apply).build()
+        val action = Notification.Action.Builder(null, ctx.getString(R.string.n_untrusted_action), apply).build()
         notify(
             ctx,
-            "KT VoLTE not applied: Wi-Fi not trusted",
-            "Tap \"Apply on this Wi-Fi\", then Allow in Android's dialog (\"Always allow\" skips this next time). " +
-                "Otherwise it is applied on the next trusted Wi-Fi.",
+            ctx.getString(R.string.n_untrusted_title),
+            ctx.getString(R.string.n_untrusted_text),
             id = UNTRUSTED_NOTIFICATION_ID,
         ) {
             it.addAction(action)
@@ -384,23 +400,103 @@ object Restorer {
             log(ctx, "pairing…")
             Adb.pair(ctx, port, code)
             prefs(ctx).edit().putBoolean("paired", true).putInt("attempt", 0).putLong("untrusted_net", -1).apply()
-            val pkg = ctx.packageName
-            val grants =
-                listOf("WRITE_SECURE_SETTINGS", "READ_PHONE_STATE", "POST_NOTIFICATIONS")
-                    .joinToString("; ") { "pm grant $pkg android.permission.$it" }
-            val out =
-                Adb.withAdb(ctx) { adbPort ->
-                    prefs(ctx).edit().putLong("last_adb", System.currentTimeMillis()).apply()
-                    Adb.shell(adbPort, "$grants; cmd deviceidle whitelist +$pkg")
-                }
-            log(ctx, "paired; grants: ${out.trim().ifEmpty { "ok" }}")
-            notify(ctx, "KT VoLTE paired", "Applying the KT configuration…", id = 1)
+            grantLocked(ctx)
+            notify(
+                ctx,
+                ctx.getString(R.string.n_paired_title),
+                ctx.getString(R.string.n_paired_text),
+                id = 1,
+                info = true,
+            )
             true
         } catch (t: Throwable) {
             log(ctx, "setup failed: $t")
-            notify(ctx, "KT VoLTE pairing failed", t.message ?: t.toString(), id = 1)
+            notify(ctx, ctx.getString(R.string.n_pair_failed_title), t.message ?: t.toString(), id = 1)
             false
         }
+    }
+
+    /** Setup's last step on its own, for the checklist's Retry. Returns the error, or null when done. */
+    fun grant(ctx: Context): String? = synchronized(lock) {
+        try {
+            grantLocked(ctx)
+            null
+        } catch (t: Throwable) {
+            log(ctx, "grants failed: $t")
+            t.message ?: t.toString()
+        }
+    }
+
+    private fun grantLocked(ctx: Context) {
+        val pkg = ctx.packageName
+        val grants =
+            listOf("WRITE_SECURE_SETTINGS", "READ_PHONE_STATE", "POST_NOTIFICATIONS")
+                .joinToString("; ") { "pm grant $pkg android.permission.$it" }
+        val out =
+            Adb.withAdb(ctx) { adbPort ->
+                prefs(ctx).edit().putLong("last_adb", System.currentTimeMillis()).apply()
+                Adb.shell(adbPort, "$grants; cmd deviceidle whitelist +$pkg")
+            }
+        log(ctx, "paired; grants: ${out.trim().ifEmpty { "ok" }}")
+    }
+
+    /** Setup is complete when paired and the self-granted permission and battery exemption are in place. */
+    fun setupDone(ctx: Context) = prefs(ctx).getBoolean("paired", false) && grantsDone(ctx)
+
+    fun grantsDone(ctx: Context) =
+        ctx.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == PackageManager.PERMISSION_GRANTED &&
+            ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
+
+    /**
+     * Records KT's own values once per boot, before this app writes anything (its override does not survive a
+     * reboot). Used to tell the user when the app is not needed. Only after this boot's BOOT_COMPLETED was seen:
+     * an app installed, updated from another package or cleared mid-boot would otherwise take an override still
+     * in place from earlier in the boot for KT's own values.
+     */
+    private fun recordNative(ctx: Context, subs: List<Sub>) {
+        val p = prefs(ctx)
+        val bootAt = System.currentTimeMillis() - SystemClock.elapsedRealtime()
+        if (p.getLong("boot_seen_at", 0) <= bootAt) return
+        if (p.getLong("native_at", 0) > bootAt) return
+        if (maxOf(p.getLong("last_write", 0), p.getLong("last_ok", 0)) > bootAt) return
+        val kt = subs.filter { it.isKt && it.loaded }
+        if (kt.isEmpty()) return
+        val native = Status.native(kt)
+        p.edit().putLong("native_at", System.currentTimeMillis()).putString("native", native.name).apply()
+        log(ctx, "KT's own config: $native")
+    }
+
+    /** KT's own values as recorded this boot, or UNKNOWN. */
+    fun native(ctx: Context): Native {
+        val p = prefs(ctx)
+        val bootAt = System.currentTimeMillis() - SystemClock.elapsedRealtime()
+        if (p.getLong("boot_seen_at", 0) <= bootAt || p.getLong("native_at", 0) <= bootAt) return Native.UNKNOWN
+        return runCatching { Native.valueOf(p.getString("native", null).orEmpty()) }.getOrDefault(Native.UNKNOWN)
+    }
+
+    /** VoLTE (IMS) registration from the last run this boot: null when not checked since the phone started. */
+    fun imsRegistered(ctx: Context): Boolean? {
+        val p = prefs(ctx)
+        val bootAt = System.currentTimeMillis() - SystemClock.elapsedRealtime()
+        if (p.getLong("ims_at", 0) <= bootAt) return null
+        return p.getString("ims", null) == "registered"
+    }
+
+    /** Once ever: after Android had to ask for this Wi-Fi, suggest "Always allow" for networks used often. */
+    private fun suggestAlwaysAllow(ctx: Context) {
+        val p = prefs(ctx)
+        if (!Adb.lastNeededAllow || p.getBoolean("tip_always_allow", false)) return
+        p.edit().putBoolean("tip_always_allow", true).apply()
+        notify(ctx, ctx.getString(R.string.n_tip_title), ctx.getString(R.string.n_tip_text), id = 4, info = true)
+    }
+
+    /** True on Wi-Fi; wireless debugging cannot run without it. */
+    fun onWifi(ctx: Context) = currentWifi(ctx) != null
+
+    /** True when the current Wi-Fi refused wireless debugging during this connection. */
+    fun untrustedHere(ctx: Context): Boolean {
+        val handle = currentWifi(ctx)?.networkHandle ?: return false
+        return handle == prefs(ctx).getLong("untrusted_net", -1)
     }
 
     /** Pairing outlives a broadcast receiver's time budget, so it runs as an expedited job. */
@@ -430,9 +526,7 @@ object Restorer {
         log(ctx, "Restore Defaults: automatic restoration disabled; clearing subs $ids")
         if (ids.isEmpty()) return
         try {
-            val command = "am instrument -w --no-restart -e clear '${ids.joinToString(
-                ",",
-            )}' ${ctx.packageName}/.Broker"
+            val command = "am instrument -w --no-restart -e clear '${ids.joinToString(",")}' ${ctx.packageName}/.Broker"
             val res = Adb.withAdb(ctx) { Parse.instrumentResults(Adb.shell(it, command)) }
             log(ctx, "broker: " + res.entries.joinToString { "${it.key}=${it.value}" })
         } catch (e: AdbFailure) {
@@ -440,14 +534,35 @@ object Restorer {
         }
     }
 
-    fun notify(ctx: Context, title: String, text: String, id: Int = 2, extra: (Notification.Builder) -> Unit = {}) {
+    /**
+     * Posts a notification. [info] ones (outcomes the user may want to see) go to a quiet channel;
+     * the rest need the user to do something.
+     */
+    fun notify(
+        ctx: Context,
+        title: String,
+        text: String,
+        id: Int = 2,
+        info: Boolean = false,
+        extra: (Notification.Builder) -> Unit = {},
+    ) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("status", "Status", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.deleteNotificationChannel("status") // single channel of 1.0.0–1.0.5
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ACTION,
+                ctx.getString(R.string.channel_action),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_INFO, ctx.getString(R.string.channel_info), NotificationManager.IMPORTANCE_LOW),
+        )
         val open =
             PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notification =
             Notification
-                .Builder(ctx, "status")
+                .Builder(ctx, if (info) CHANNEL_INFO else CHANNEL_ACTION)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title)
                 .setContentText(text)
@@ -461,7 +576,7 @@ object Restorer {
 
     /** Notification with an inline reply field, so the pairing dialog in Settings stays open. */
     fun askPairingCode(ctx: Context) {
-        val input = RemoteInput.Builder("code").setLabel("6-digit code (or PORT CODE)").build()
+        val input = RemoteInput.Builder("code").setLabel(ctx.getString(R.string.n_pair_hint)).build()
         val reply =
             PendingIntent.getBroadcast(
                 ctx,
@@ -469,11 +584,15 @@ object Restorer {
                 Intent(ctx, PairReceiver::class.java),
                 PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-        val action = Notification.Action.Builder(null, "Enter code", reply).addRemoteInput(input).build()
+        val action =
+            Notification.Action
+                .Builder(null, ctx.getString(R.string.n_pair_action), reply)
+                .addRemoteInput(input)
+                .build()
         notify(
             ctx,
-            "Pair KT VoLTE",
-            "Wireless debugging → Pair device with pairing code, then enter the code here.",
+            ctx.getString(R.string.n_pair_title),
+            ctx.getString(R.string.n_pair_text),
             id = 1,
         ) {
             it.setAutoCancel(false).addAction(action)
@@ -517,6 +636,9 @@ class Receiver : BroadcastReceiver() {
             try {
                 when (intent.action) {
                     Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+                            Restorer.prefs(ctx).edit().putLong("boot_seen_at", System.currentTimeMillis()).apply()
+                        }
                         // Network handles restart from the same numbers after a reboot: forget per-connection marks.
                         Restorer
                             .prefs(ctx)
@@ -550,9 +672,20 @@ class PairReceiver : BroadcastReceiver() {
                 .orEmpty()
         val parsed = Parse.pairingInput(text)
         if (parsed == null) {
-            Restorer.notify(ctx, "Pairing code not understood", "Enter the 6 digits, or PORT CODE.", id = 1)
+            Restorer.notify(
+                ctx,
+                ctx.getString(R.string.n_pair_bad_title),
+                ctx.getString(R.string.n_pair_bad_text),
+                id = 1,
+            )
         } else {
-            Restorer.notify(ctx, "Pairing…", "Keep the pairing dialog open.", id = 1)
+            Restorer.notify(
+                ctx,
+                ctx.getString(R.string.n_pairing_title),
+                ctx.getString(R.string.n_pairing_text),
+                id = 1,
+                info = true,
+            )
             Restorer.scheduleSetup(ctx, parsed.first, parsed.second)
         }
     }
