@@ -128,6 +128,15 @@
     <string name="n_tip_title">Tip: trust this Wi-Fi</string>
     <string name="n_tip_text">If you use this Wi-Fi often, tick \"Always allow on this network\" next time Android asks. Then the settings come back on their own after a restart.</string>
 
+    <!-- Quick Settings tile. -->
+    <string name="tile_label">KT VoLTE</string>
+    <string name="tile_ready">Ready</string>
+    <string name="tile_applied">Applied</string>
+    <string name="tile_not_applied">Tap to apply</string>
+    <string name="tile_applying">Applying…</string>
+    <string name="tile_setup">Setup needed</string>
+    <string name="tile_no_kt">No KT SIM</string>
+    <string name="tile_not_needed">Not needed</string>
 
     <string name="share_subject">KT VoLTE diagnostic log</string>
 </resources>

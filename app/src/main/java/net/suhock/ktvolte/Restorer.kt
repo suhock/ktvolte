@@ -24,6 +24,7 @@ import android.os.PersistableBundle
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.service.quicksettings.TileService
 import android.telephony.CarrierConfigManager
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
@@ -128,6 +129,7 @@ object Restorer {
         if (busy) return
         val subs = snapshot(ctx) ?: return
         recordNative(ctx, subs)
+        refreshTile(ctx)
         val plan = plan(ctx, subs, false)
         when (plan.action) {
             Action.FIX, Action.REFRESH -> {
@@ -204,6 +206,7 @@ object Restorer {
 
     private fun runLocked(ctx: Context, force: Boolean, network: Network?, fromNotification: Boolean): Long? {
         busy = true
+        refreshTile(ctx)
         // Turns off wireless debugging left on by a crash or by an Allow tapped after a run stopped waiting.
         // A user request keeps it instead: withAdb uses it and turns it off afterwards.
         if (!force) Adb.cleanup(ctx)
@@ -214,6 +217,7 @@ object Restorer {
             retry(ctx, t.toString())
         } finally {
             busy = false
+            refreshTile(ctx)
         }
     }
 
@@ -499,6 +503,11 @@ object Restorer {
         return handle == prefs(ctx).getLong("untrusted_net", -1)
     }
 
+    /** Asks Android to refresh the Quick Settings tile, if the user added it. */
+    fun refreshTile(ctx: Context) {
+        runCatching { TileService.requestListeningState(ctx, ComponentName(ctx, ApplyTile::class.java)) }
+    }
+
     /** Pairing outlives a broadcast receiver's time budget, so it runs as an expedited job. */
     fun scheduleSetup(ctx: Context, port: Int?, code: String) {
         val extras =
@@ -531,6 +540,8 @@ object Restorer {
             log(ctx, "broker: " + res.entries.joinToString { "${it.key}=${it.value}" })
         } catch (e: AdbFailure) {
             log(ctx, "Restore Defaults failed: ${e.kind}: ${e.message}")
+        } finally {
+            refreshTile(ctx)
         }
     }
 

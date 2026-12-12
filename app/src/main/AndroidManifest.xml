@@ -58,5 +58,17 @@
         <receiver
             android:name=".ApplyReceiver"
             android:exported="false" />
+
+        <!-- Quick Settings tile; only the system (BIND_QUICK_SETTINGS_TILE) can bind it. -->
+        <service
+            android:name=".ApplyTile"
+            android:exported="true"
+            android:icon="@drawable/ic_stat"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
