@@ -32,13 +32,17 @@ Details, investigation results and the Android 17 limits are in
 
 ## One-time setup (on the phone, no PC)
 
+The app shows these steps as a checklist, with a button for each, until setup is done.
+The app is in English and Korean (following the phone's language, or the per-app language
+setting).
+
 1. Install the APK and open **KT VoLTE**. Allow the phone permission and notifications.
 2. Enable Developer options: Settings → About phone → tap *Build number* 7 times.
 3. Connect to your home Wi-Fi. Developer options → **Wireless debugging** → on, and tick
    **"Always allow on this network"**. Do this on every Wi-Fi where restoration should work
    unattended; on mesh networks, once for each access point.
-4. In the app, tap **One-time setup**. In Developer options, open **Wireless debugging → Pair
-   device with pairing code** and keep the dialog open.
+4. In the app, tap **Start pairing**. Developer options open with Wireless debugging
+   highlighted: open it, then **Pair device with pairing code**, and keep the dialog open.
 5. In the notification **Pair KT VoLTE**, tap **Enter code** and type the 6-digit code. If
    the app can't find the pairing service, type `PORT CODE` (e.g. `37123 482913`).
 6. The app pairs, then grants itself the following over that ADB connection:
@@ -58,17 +62,31 @@ still needed.
 
 ## The screen
 
+The top line says what state you are in and what to do, for example *VoLTE ready on KT*,
+*Waiting for Wi-Fi* or *Not applied: this Wi-Fi isn't trusted*, followed by **Apply now**.
+Below it, **Details**:
+
 | Field | Meaning |
 |---|---|
-| Carrier | KT detected (slot, SIM/eSIM) / not detected |
-| VoLTE configuration | Effective value of `carrier_volte_available_bool` read from Android: Applied / Missing |
-| SIP user agent | Effective value of `ims.ims_user_agent_string`: Applied / Missing |
-| IMS registration | Reported by the IMS stack during the last run in this boot: Registered / Not registered / Unknown. It is *not* inferred from the VoLTE switch |
-| Last successful application | When both values were last written **and** verified |
-| Automatic restoration | Enabled / Disabled, and any missing setup step |
+| KT SIM | Slot and SIM/eSIM of the KT subscription |
+| VoLTE setting | Effective value of `carrier_volte_available_bool` read from Android: Applied / Not applied |
+| KT user agent | Effective value of `ims.ims_user_agent_string`: Applied / Not applied |
+| VoLTE registration | Reported by the IMS stack during the last run in this boot: Registered / Not registered / Unknown. It is *not* inferred from the VoLTE switch |
+| Without this app | KT's own values, read once per boot before the app writes anything: *VoLTE off*, *VoLTE on, but without the KT user agent*, or *Both already set*, in which case the top line says the app is not needed any more |
+| Last applied | When both values were last written **and** verified |
+| Automatic restoration | On / Off |
 
-Buttons: **Apply Now**, **Enable/Disable automatic restoration**, **Restore Defaults** (clears
-the overrides on the KT slot and disables automatic restoration), and **Diagnostic log**.
+Buttons: **Turn on/off automatic restoration**, **Restore defaults** (clears the overrides on
+the KT slot and turns automatic restoration off), **Show diagnostic log** and **Share diagnostic
+log** (the log plus app and Android version and SIM state; no phone numbers or IDs).
+
+**Quick Settings tile:** add *KT VoLTE* from the Quick Settings editor. It shows *Ready*,
+*Applied* or *Tap to apply*; a tap applies the settings and opens the app, so Android's Allow
+dialog on an untrusted Wi-Fi is visible.
+
+**Notifications** use two channels: *Needs your action* (setup, untrusted Wi-Fi, pairing) and a
+silent *Status* channel (applied, not registered yet, a one-time tip to trust a Wi-Fi you use
+often). A successful automatic restore posts nothing.
 
 ## What still needs you
 
@@ -88,7 +106,7 @@ the overrides on the KT slot and disables automatic restoration), and **Diagnost
 
 * Build: [docs/BUILD.md](docs/BUILD.md). `./gradlew testDebugUnitTest :spake2:test lintDebug assembleRelease`
 * Unit tests: `app/src/test` covers configuration construction, KT matching, restoration
-  decisions, retry/backoff and output parsing. Results are in [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
+  decisions, the status line, retry/backoff and output parsing. Results are in [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 * Manual hardware procedure (calls stay on LTE, reboot, Wi-Fi loss, Restore Defaults):
   [docs/HARDWARE_TEST.md](docs/HARDWARE_TEST.md). Setup, application, IMS registration and
   reboot restoration have passed on a Pixel 9 Pro with Android 17 (app 1.0.2); the call, Wi-Fi

@@ -175,6 +175,21 @@ for an already connected matching network, and releases the request about 5 s af
 (observed in `dumpsys connectivity`: REGISTER → RELEASE 5 s later), so it would fire for the
 untrusted Wi-Fi itself and then be gone.
 
+### Screen, tile and "not needed" detection
+
+The screen's top line and the Quick Settings tile come from `Status.headline()` (pure, unit
+tested), in this order: no phone permission, no KT SIM, KT's own config already has both values,
+applied (ready once IMS is registered), applying, setup incomplete, automatic restoration off,
+no Wi-Fi, current Wi-Fi refused wireless debugging, otherwise not applied yet.
+
+"Without this app" is read once per boot by `Restorer.recordNative()`, from the first loaded
+KT config after `BOOT_COMPLETED` and before the app's first write that boot (the override does
+not survive a reboot, so that is KT's own value). It is recorded only after the app has seen
+this boot's `BOOT_COMPLETED`: after an install, a data wipe or the move from `dev.ktvolte` in the
+middle of a boot, an override written earlier in that boot is still in place and would be
+mistaken for KT's own values (found on the emulator during development). Another tool that
+overrides the KT config at boot before this app reads it would have the same effect.
+
 ### Keeping the pairing alive
 
 Android forgets an ADB key that has not connected for `adb_allowed_connection_time` (default

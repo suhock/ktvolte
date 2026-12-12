@@ -3,10 +3,10 @@
 ## Automated
 
 Command: `./gradlew testDebugUnitTest :spake2:test lintDebug assembleRelease`  
-Environment: OpenJDK 21.0.13, Gradle 9.9.4, AGP 9.5.3, Kotlin 2.4.21, run 2026-12-12 on app 1.0.5
+Environment: OpenJDK 21.0.13, Gradle 9.9.4, AGP 9.5.3, Kotlin 2.4.21, run 2026-12-12 on app 1.0.6
 (`net.suhock.ktvolte`), with `spotlessCheck`.
 
-**66 passed, 0 failed.** Lint: 0 errors, 4 warnings:
+**73 passed, 0 failed.** Lint: 0 errors, 4 warnings:
 
 * `OldTargetApi`: intentional, targetSdk 36 (see TECHNICAL.md).
 * `TrustAllX509TrustManager` ×3: inside the Kadb and BouncyCastle jars, not app code. Kadb's
@@ -61,6 +61,16 @@ Environment: OpenJDK 21.0.13, Gradle 9.9.4, AGP 9.5.3, Kotlin 2.4.21, run 2026-1
 - pass: `bounded`
 - pass: `noOverflow`
 - pass: `totalWaitAboutADay`
+
+### StatusTest (7)
+
+- pass: `noPermission`
+- pass: `noKt`
+- pass: `readyOnlyWhenImsRegistered`
+- pass: `nativeConfigMakesAppUnneeded`
+- pass: `appliedWinsOverMissingSetup`
+- pass: `reasonsInOrder`
+- pass: `nativeClassification`
 
 ### Spake25519Test (32)
 
@@ -151,6 +161,24 @@ reached adbd one second after Allow and was then rejected as not paired, as expe
 
 Not tested: an Allow tapped late and never followed by the button (the next automatic run or
 boot should turn wireless debugging off; until then it stays on, up to the 15-minute check).
+
+### Screen, tile, notifications and Korean (app 1.0.6)
+
+Same emulator; Wi-Fi still untrusted (Allow without "Always allow").
+
+| Check | Result |
+|---|---|
+| Top line with values applied, IMS not registered (emulator) | Pass: *KT settings applied*, with the not-registered explanation; raw IMS codes only in the log |
+| Quick Settings tile | Pass: added with `cmd statusbar add-tile`; shows *Applied*; tap → panel closes, app opens, Android's dialog on top; Allow → applied 34 s later |
+| First draft of the tile tap (panel left open) | **Fail**: Android's dialog opened behind Quick Settings and the run timed out after 60 s. Fixed: the tap also opens the app |
+| Notification channels | Pass: *applied, not registered yet* on the silent `info` channel; "not trusted" notification removed once applied; the old `status` channel deleted |
+| "Trust this Wi-Fi" tip | Pass: posted once, after an apply that needed Android's Allow |
+| Korean (`cmd locale set-app-locales … ko-KR`) | Pass: screen and tile subtitle in Korean |
+| Setup checklist after clearing the app's data | Pass: phone access and notification steps with Allow buttons; Developer options, Wi-Fi and permissions ticked; **Start pairing** opened Developer options scrolled to Wireless debugging, highlighted; after pairing with the code the checklist disappeared and the values were applied |
+| "Without this app" after a reboot | Pass: *VoLTE on, but without the KT user agent* (the emulator's KT config has VoLTE on) |
+| "Without this app" after a data wipe mid-boot (first draft) | **Fail**: *Not needed any more*, because the override from earlier in the boot was taken for KT's own values. Fixed: recorded only after this boot's `BOOT_COMPLETED`; now *Not checked since the phone started* until the next boot |
+| Share diagnostic log | Pass: share sheet with the header (app and Android version, `450-08`, setup state) and the log |
+| Crashes | None |
 
 ## Pixel 9 Pro (Android 17)
 
