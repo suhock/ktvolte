@@ -376,7 +376,8 @@ class MainActivity : Activity() {
         const val REQUEST_NOTIFICATIONS = 1
         const val REQUEST_NOTIFICATIONS_THEN_PAIR = 2
 
-        // Settings' own extras for scrolling to and highlighting a preference (used by other ADB tools too).
+        // AOSP Settings' extras (SettingsActivity) for scrolling to and highlighting a preference; toggle_adb_wireless
+        // is the Wireless debugging row in development_settings.xml. Verified on the Android 16 emulator.
         const val FRAGMENT_ARGS_KEY = ":settings:fragment_args_key"
         const val SHOW_FRAGMENT_ARGS = ":settings:show_fragment_args"
         const val WIRELESS_DEBUGGING_KEY = "toggle_adb_wireless"

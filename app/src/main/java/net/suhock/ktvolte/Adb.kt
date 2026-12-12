@@ -162,8 +162,14 @@ object Adb {
         throw AdbFailure(if (unpaired) AdbFailure.Kind.NOT_PAIRED else AdbFailure.Kind.OTHER, msg.take(300))
     }
 
-    /** adbd's TLS port is random. Busy loopback ports are found by a failing bind (no traffic), then
-     *  confirmed by ADB's CNXN -> STLS handshake. Technique as documented by KeepADB. */
+    /**
+     * adbd's TLS port is random. Busy loopback ports are found by a failing bind (no traffic), then confirmed by
+     * ADB's CNXN -> STLS handshake.
+     *
+     * Adapted from KeepADB's LoopbackAdbScan.java by m00sfett (https://github.com/m00sfett/KeepADB), together with
+     * [speaksAdbTls]. These two functions remain under the GNU AGPL v3.0, combined with this GPL-3.0 app as GPL-3.0
+     * section 13 allows.
+     */
     private fun findAdbPort(): Int? {
         val pool = Executors.newFixedThreadPool(8)
         try {

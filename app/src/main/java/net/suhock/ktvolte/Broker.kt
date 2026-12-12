@@ -24,7 +24,11 @@ import java.util.concurrent.TimeUnit
  * and READ_PRECISE_PHONE_STATE. Telephony still sees this app's uid, which Android 17 requires
  * (it rejects overrideConfig from the shell uid itself).
  *
- * Crash avoidance (Pixel IMS crashed after every change): `--no-restart` stops AMS from
+ * The onCreate()/start() structure and connectUiAutomation() are adapted from Pixel IMS's BrokerInstrumentation.kt
+ * by kyujin-cho (GPL-3.0, https://github.com/kyujin-cho/pixel-volte-patch). The approach itself comes from IMS for
+ * Pixel by svenuks (https://github.com/svenuks/ImsForPixel).
+ *
+ * Crash avoidance (the app must survive the change it makes): `--no-restart` stops AMS from
  * force-stopping the app at start and at finish, no hidden IActivityManager delegate API is used
  * (Android 17 removed stopDelegateShellPermissionIdentity()), and every Throwable is reported
  * through the result bundle instead of escaping the instrumentation thread.

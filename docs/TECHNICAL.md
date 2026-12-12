@@ -39,7 +39,7 @@ app process ──TLS, 127.0.0.1──► adbd (wireless debugging, paired once)
 ```
 
 * **Local ADB client**: [Kadb](https://github.com/flyfishxu/Kadb) (Apache-2.0), the library IMS for
-  Pixel embeds. It is paired once with Android's "Pair device with pairing code". The ADB RSA
+  Pixel embeds, following its approach. It is paired once with Android's "Pair device with pairing code". The ADB RSA
   key is encrypted at rest with an AES-GCM key held in Android Keystore (non-exportable), lives
   in `noBackupFilesDir`, and backup/device transfer are disabled.
 * **Shell permission identity**: `am instrument` is started by the shell, so the
@@ -50,7 +50,7 @@ app process ──TLS, 127.0.0.1──► adbd (wireless debugging, paired once)
   The broker calls with the app's uid and the shell's delegated permissions, which is accepted.
   It would also write the two keys as two separate reloads.
 
-### Avoiding the Pixel IMS crash
+### Avoiding the crash after a change
 
 Two separate mechanisms made earlier tools "crash" after every change:
 
@@ -61,8 +61,8 @@ Two separate mechanisms made earlier tools "crash" after every change:
    itself, the app disappears. This also cancels the app's alarms and jobs.
 2. Android 17 removed the no-argument `IActivityManager.stopDelegateShellPermissionIdentity()`.
    Code that calls it gets a `NoSuchMethodError` after the change already succeeded, which is
-   exactly "the change worked, then the app crashed". (Pixel IMS later added a `LinkageError`
-   catch.)
+   exactly "the change worked, then the app crashed". (Pixel IMS identified this and handles
+   it with a `LinkageError` catch.)
 
 This app uses `--no-restart` (`INSTR_FLAG_NO_RESTART`, Android 12+; AMS then attaches the
 instrumentation to the already-running process and never force-stops it), uses only the public
@@ -120,8 +120,8 @@ write, which itself triggers `CARRIER_CONFIG_CHANGED`, causes no loop.
 4. The job: notes whether wireless debugging is already on, sets `adb_wifi_enabled` to 1
    (`WRITE_SECURE_SETTINGS`) if not, waits for `adbd`, and finds its random TLS port by scanning
    `127.0.0.1:30000–65535` with a failing `bind()` (no traffic) and confirming the ADB
-   `CNXN → STLS` reply. This technique comes from KeepADB; mDNS is used only for the pairing
-   port during setup. It then connects over TLS with the paired key and runs the broker.
+   `CNXN → STLS` reply. The scan is adapted from KeepADB's `LoopbackAdbScan` (AGPL-3.0, see
+   NOTICE.md); mDNS is used only for the pairing port during setup. It then connects over TLS with the paired key and runs the broker.
    "Already on" is `adb_wifi_enabled == 1`, or, from API 37, adbd answering on loopback: Android
    17 redacts that setting to 0 for apps (see the limitations table), so a 0 there is "unknown".
    On a Wi-Fi not marked "Always allow", Android sets the value straight back to 0 and shows

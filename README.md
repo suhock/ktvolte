@@ -2,7 +2,7 @@
 
 A small, single-purpose Android app. On a **Google Pixel using KT (MCC 450 / MNC 08)** it
 applies exactly two carrier-config overrides, and restores them automatically after every reboot.
-It needs no root, Shizuku, Pixel IMS or PC.
+It needs no root, Shizuku or PC.
 
 So far it has only been tested on a Pixel 9 Pro.
 
@@ -13,6 +13,30 @@ ims.ims_user_agent_string    = TTA-VoLTE/3.0 #MODEL#/#BUILD# Device-Type/Android
 
 There are no presets, no editor and no other settings. The values are fixed in
 `app/src/main/java/net/suhock/ktvolte/Policy.kt`.
+
+## Built on the work of others
+
+This app exists thanks to three open-source projects:
+
+* **[IMS for Pixel](https://github.com/svenuks/ImsForPixel)** by svenuks: the approach this app
+  follows (an on-device ADB client paired over wireless debugging, running an instrumentation
+  that borrows the shell's permissions to override the carrier config), plus the ideas of
+  resetting IMS per SIM slot, guarding `Instrumentation.finish()` and a Quick Settings tile.
+* **[Pixel IMS](https://github.com/kyujin-cho/pixel-volte-patch)** by kyujin-cho (GPL-3.0): the
+  carrier-config override knowledge, the broker instrumentation, and the Android 17 platform
+  changes.
+* **[KeepADB](https://github.com/m00sfett/KeepADB)** by m00sfett (AGPL-3.0): turning wireless
+  debugging on and off, finding its port on loopback, ADB key expiry and Wi-Fi trust.
+
+**Adapted code:**
+
+* `Adb.kt`, `findAdbPort()` and `speaksAdbTls()`: adapted from KeepADB's `LoopbackAdbScan.java`.
+  This part stays under the AGPL-3.0.
+* `Broker.kt`, the `onCreate()`/`start()` structure and `connectUiAutomation()`: adapted from
+  Pixel IMS's `BrokerInstrumentation.kt` (GPL-3.0).
+
+Libraries, the Android 17 research sources and the licence details are in
+[NOTICE.md](NOTICE.md). The app shows all credits and licence texts under **About & licences**.
 
 ## How it works, in one paragraph
 
@@ -130,5 +154,6 @@ debugging is restored to its previous state after each run, including after a cr
 
 ## License
 
-GPL-3.0-or-later. A GPL-3.0 dependency, Kadb's SPAKE2, requires it. See [NOTICE.md](NOTICE.md)
-for third-party components and credits to IMS for Pixel, Pixel IMS and KeepADB.
+GPL-3.0-or-later. A GPL-3.0 dependency, Kadb's SPAKE2, requires it. The code adapted from
+KeepADB stays under the AGPL-3.0. See [NOTICE.md](NOTICE.md) for credits, adapted code and
+third-party components.
