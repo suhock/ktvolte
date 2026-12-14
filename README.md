@@ -188,6 +188,8 @@ middle.
 
 ## License
 
+Copyright © 2026 Matthew Suhocki. The source is at <https://github.com/suhock/ktvolte>.
+
 GPL-3.0-or-later, which Kadb's SPAKE2 (a GPL-3.0 dependency) requires. The code adapted from
 KeepADB stays under the AGPL-3.0. [NOTICE.md](NOTICE.md) lists the credits, the adapted code
 and the third-party components.

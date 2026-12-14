@@ -1,8 +1,13 @@
 KT VoLTE {version}
 
+Copyright © 2026 Matthew Suhocki
+
 Licensed under the GNU General Public License v3.0 or later (full text below).
 You may redistribute and change it under those terms. Whoever gives you this app
 must also offer you its source code (GPL-3.0, section 6).
+
+Source code:
+https://github.com/suhock/ktvolte
 
 THANKS
 

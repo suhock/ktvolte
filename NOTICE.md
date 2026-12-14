@@ -2,7 +2,8 @@
 
 ## This project
 
-KT VoLTE is licensed under the **GNU General Public License v3.0 or later** (see `LICENSE`).
+KT VoLTE is copyright © 2026 Matthew Suhocki and licensed under the **GNU General Public
+License v3.0 or later** (see `LICENSE`). The source is at <https://github.com/suhock/ktvolte>.
 
 GPL-3.0 is required here: the ADB client library Kadb depends on `spake2-java`, which is
 GPL-3.0, so any APK that contains wireless pairing is a combined work under GPL-3.0.
