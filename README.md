@@ -1,5 +1,7 @@
 # KT VoLTE for Pixel
 
+**English** | [한국어](README.ko.md)
+
 An Android app that gets VoLTE working on a Google Pixel with a KT SIM (MCC 450 / MNC 08), and
 brings it back after every reboot. It needs no root, Shizuku or PC.
 
