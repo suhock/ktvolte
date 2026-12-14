@@ -39,6 +39,27 @@ and the one-time setup again.
 Release builds are not debuggable, which matters: on a debuggable build, any ADB host could
 `run-as` the app and use its paired key.
 
+## Publishing a release
+
+`.github/workflows/release.yml` builds the signed APK on GitHub and publishes it as a release
+when a `v<versionName>` tag is pushed:
+
+```sh
+git tag v1.0.9 && git push origin v1.0.9
+```
+
+The tag must match `versionName` in `app/build.gradle.kts`. The release carries
+`KtVolte-<version>.apk` and its `.sha256`. Running the workflow by hand (Actions → Release →
+Run workflow) builds the same files as a workflow artifact and publishes nothing.
+
+The workflow signs with three repository secrets:
+
+```sh
+base64 -w0 release.keystore | gh secret set KEYSTORE_BASE64
+gh secret set KEYSTORE_PASSWORD   # storePassword from keystore.properties
+gh secret set KEY_PASSWORD        # keyPassword from keystore.properties
+```
+
 ## Install
 
 ```sh

@@ -67,7 +67,8 @@ button for each.
 
 <img src="docs/screenshots/setup.png" width="300" alt="The setup checklist: phone access, notifications, Developer options, Wi-Fi, pairing, permissions, apply">
 
-1. Install the APK and open **KT VoLTE**. Allow phone access and notifications.
+1. Install the APK from the [latest release](https://github.com/suhock/ktvolte/releases/latest)
+   and open **KT VoLTE**. Allow phone access and notifications.
 2. Turn on Developer options: Settings → About phone → tap *Build number* seven times.
 3. On your home Wi-Fi, go to Developer options → **Wireless debugging**, turn it on and tick
    **Always allow on this network**. Do the same on any other Wi-Fi where VoLTE should come back
