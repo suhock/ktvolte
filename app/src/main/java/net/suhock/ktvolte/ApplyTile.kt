@@ -7,29 +7,44 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 
 /**
- * Quick Settings tile: shows whether the KT settings are applied, and applies them on tap.
- * The tap runs the same expedited job as the notification's "Apply on this Wi-Fi" button and opens the app,
- * so Android's Allow dialog on an untrusted Wi-Fi is seen.
+ * Quick Settings tile: shows whether the KT settings are applied. A tap opens the app and, unless the settings
+ * are already applied, runs the same expedited job as the notification's "Apply on this Wi-Fi" button.
  */
 class ApplyTile : TileService() {
     override fun onStartListening() = update()
 
+    /** Applying turns wireless debugging on, so a tap on the lock screen asks for the unlock first. */
     override fun onClick() {
+        when {
+            ktSubs().let { it.isNotEmpty() && it.all { s -> s.applied } } -> open()
+            isLocked -> unlockAndRun(::apply)
+            else -> apply()
+        }
+    }
+
+    private fun ktSubs() = Restorer.snapshot(this).orEmpty().filter { it.isKt }
+
+    private fun apply() {
         if (Restorer.setupDone(this)) {
             Restorer.log(this, "Quick Settings tile: apply requested")
             Restorer.scheduleApply(this)
             show(Tile.STATE_UNAVAILABLE, R.string.tile_applying)
         }
-        // Close the panel and show the app: on an untrusted Wi-Fi, Android's Allow dialog would otherwise open
-        // behind Quick Settings, and the app shows progress or the setup steps.
+        open()
+    }
+
+    /**
+     * Closes the panel and shows the app: on an untrusted Wi-Fi, Android's Allow dialog would otherwise open
+     * behind Quick Settings, and the app shows progress or the setup steps.
+     */
+    private fun open() {
         val open =
             PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         startActivityAndCollapse(open)
     }
 
     private fun update() {
-        val subs = Restorer.snapshot(this)
-        val kt = subs.orEmpty().filter { it.isKt }
+        val kt = ktSubs()
         when {
             Restorer.busy -> show(Tile.STATE_UNAVAILABLE, R.string.tile_applying)
 
