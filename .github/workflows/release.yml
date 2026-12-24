@@ -40,6 +40,10 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      # Before the signing key is on disk.
+      - name: Test
+        run: ./gradlew testDebugUnitTest :spake2:test
+
       - name: Install the signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -54,8 +58,8 @@ jobs:
           printf 'storeFile=release.keystore\nstorePassword=%s\nkeyAlias=ktvolte\nkeyPassword=%s\n' \
             "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" > keystore.properties
 
-      - name: Test and build
-        run: ./gradlew testDebugUnitTest :spake2:test assembleRelease
+      - name: Build
+        run: ./gradlew assembleRelease
 
       - name: Collect the APK
         env:
