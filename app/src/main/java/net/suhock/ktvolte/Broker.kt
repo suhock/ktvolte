@@ -47,7 +47,8 @@ class Broker : Instrumentation() {
         val code = try {
             HiddenApiBypass.addHiddenApiExemptions("Landroid/telephony/")
             val ui = connectUiAutomation()
-            ui.adoptShellPermissionIdentity()
+            // Only the permissions the work needs, not everything the shell holds.
+            ui.adoptShellPermissionIdentity(MODIFY_PHONE_STATE, READ_PRECISE_PHONE_STATE, READ_PRIVILEGED_PHONE_STATE)
             try {
                 work(out)
             } finally {
@@ -173,5 +174,13 @@ class Broker : Instrumentation() {
             RegistrationManager.REGISTRATION_STATE_NOT_REGISTERED -> "not_registered"
             else -> "unknown"
         }
+    }
+
+    private companion object {
+        const val MODIFY_PHONE_STATE = "android.permission.MODIFY_PHONE_STATE"
+        const val READ_PRECISE_PHONE_STATE = "android.permission.READ_PRECISE_PHONE_STATE"
+
+        /** ImsMmTelManager.getRegistrationState() is refused without it (Android 16). */
+        const val READ_PRIVILEGED_PHONE_STATE = "android.permission.READ_PRIVILEGED_PHONE_STATE"
     }
 }
