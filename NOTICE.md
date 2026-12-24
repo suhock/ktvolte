@@ -2,41 +2,26 @@
 
 ## This project
 
-KT VoLTE is copyright © 2026 Matthew Suhocki and licensed under the **GNU General Public
-License v3.0 or later** (see `LICENSE`). The source is at <https://github.com/suhock/ktvolte>.
+KT VoLTE is copyright © 2026 Matthew Suhocki and is licensed under the **GNU General Public License v3.0 or later** (see `LICENSE`). The source code is available at <https://github.com/suhock/ktvolte>.
 
-GPL-3.0 is required here: the ADB client library Kadb depends on `spake2-java`, which is
-GPL-3.0, so any APK that contains wireless pairing is a combined work under GPL-3.0.
+The app has to use the GPL-3.0 because its ADB client library, Kadb, depends on `spake2-java`, which is licensed under the GPL-3.0. Any APK that includes wireless pairing is therefore a combined work under the GPL-3.0.
 
-The app shows these credits and the full text of every licence below under **About &
-licences**, so they travel with the APK.
+These credits and the full text of every licence listed below are also included in the app under **About & licences**.
 
 ## Thanks: the projects this app builds on
 
-* **[IMS for Pixel](https://github.com/svenuks/ImsForPixel)** by svenuks. The approach this app
-  follows: an embedded Kadb client paired once over wireless debugging, running an
-  instrumentation that adopts the shell's permission identity and calls
-  `CarrierConfigManager.overrideConfig`. Also the ideas of resetting IMS per SIM slot, guarding
-  `Instrumentation.finish()`, and a Quick Settings tile. (MIT, as stated in its README.)
-* **[Pixel IMS / pixel-volte-patch](https://github.com/kyujin-cho/pixel-volte-patch)** by
-  kyujin-cho (GPL-3.0). The carrier-config override knowledge; the broker instrumentation with
-  `INSTR_FLAG_NO_RESTART` and the `UiAutomation` shell identity, part of which is adapted code
-  (below); the Android 17 removal of `stopDelegateShellPermissionIdentity()`; and the on-device
-  evidence that `persistent=true` is refused on retail builds.
-* **[KeepADB](https://github.com/m00sfett/KeepADB)** by m00sfett (AGPL-3.0). Toggling
-  `adb_wifi_enabled` with `WRITE_SECURE_SETTINGS`; finding the random wireless-debugging port on
-  loopback with a failing `bind()` probe confirmed by the `CNXN → STLS` reply, which is adapted
-  code (below); the `adb_allowed_connection_time` key expiry; and Android's trusted-network
-  behaviour.
+* **[IMS for Pixel](https://github.com/svenuks/ImsForPixel)** by svenuks (MIT, as stated in its README). This app follows the same approach: an embedded Kadb client is paired once over wireless debugging and runs an instrumentation that adopts the shell's permission identity and calls `CarrierConfigManager.overrideConfig`. The ideas of resetting IMS for each SIM slot, guarding `Instrumentation.finish()`, and providing a Quick Settings tile also came from this project.
+* **[Pixel IMS / pixel-volte-patch](https://github.com/kyujin-cho/pixel-volte-patch)** by kyujin-cho (GPL-3.0). This project was the reference for how carrier config overrides work and for the broker instrumentation, which uses `INSTR_FLAG_NO_RESTART` and the `UiAutomation` shell identity. Part of the instrumentation is adapted code (see below). It also documented that Android 17 removed `stopDelegateShellPermissionIdentity()`, and showed on a real device that retail builds reject `persistent=true`.
+* **[KeepADB](https://github.com/m00sfett/KeepADB)** by m00sfett (AGPL-3.0). This project was the reference for toggling `adb_wifi_enabled` with `WRITE_SECURE_SETTINGS`, for key expiration through `adb_allowed_connection_time`, and for how Android handles trusted networks. The code that finds the random wireless debugging port is adapted from it (see below). That code looks for loopback ports where `bind()` fails, and then confirms the right one by checking for the `CNXN → STLS` reply.
 
 ## Adapted code
 
 | In this app | Adapted from | Licence of that part |
 |---|---|---|
-| `Adb.kt`: `findAdbPort()`, `speaksAdbTls()` | KeepADB, `app/src/main/java/de/hohnepeople/keepadb/selfpair/LoopbackAdbScan.java` (commit `7816e2d`) | **AGPL-3.0**. Combined with the GPL-3.0 rest of the app as GPL-3.0 section 13 allows; AGPL section 13 (offering source to users who interact with the program over a network) has nothing to apply to here, since the app offers no network service |
+| `Adb.kt`: `findAdbPort()`, `speaksAdbTls()` | KeepADB, `app/src/main/java/de/hohnepeople/keepadb/selfpair/LoopbackAdbScan.java` (commit `7816e2d`) | **AGPL-3.0**. Section 13 of the GPL-3.0 allows this code to be combined with the rest of the app. Section 13 of the AGPL, which requires offering the source to users who interact with a program over a network, does not come into play because the app does not provide a network service |
 | `Broker.kt`: the `onCreate()`/`start()` structure and `connectUiAutomation()` | Pixel IMS, `app/src/main/java/dev/bluehouse/enablevolte/BrokerInstrumentation.kt` (commit `9f67ef5`) | GPL-3.0, the same as this app |
 
-Both are marked as adapted code in the source.
+Comments in the source code identify both as adapted code.
 
 ## Bundled third-party code
 
@@ -51,24 +36,18 @@ Both are marked as adapted code in the source.
 | Kotlin stdlib, kotlinx.coroutines by JetBrains | 2.4.21, 1.11.0 | Apache-2.0 | Runtime |
 | AndroidX annotation/core/documentfile/lifecycle/collection/arch, listenablefuture, jspecify, JetBrains annotations | various | Apache-2.0 | Transitive (Kadb) |
 
-The licence texts are in `app/src/main/assets/licenses/` and in the app.
+The licence texts are available in `app/src/main/assets/licenses/` and in the app.
 
 ## Android Open Source Project
 
-AOSP (Apache-2.0) is the reference for the platform behaviour this app relies on:
+AOSP (Apache-2.0) was the reference for the platform behaviour that this app relies on:
 
-* Read to verify the behaviour described in `docs/TECHNICAL.md`: `ActivityManagerService`,
-  `ActivityThread`, `AdbDebuggingManager`, `AdbService`, `CarrierConfigManager` and
-  `CarrierConfigLoader` (via the LineageOS mirror, `lineage-23.0`/`lineage-24.0`).
-* Used from knowledge of AOSP and verified on the Android 16 emulator: the Settings extras
-  `:settings:fragment_args_key` / `:settings:show_fragment_args` with the `toggle_adb_wireless`
-  key (opening Developer options at Wireless debugging), and SystemUI's `WifiDebuggingActivity`
-  ("Allow wireless debugging on this network?").
+* The source code of `ActivityManagerService`, `ActivityThread`, `AdbDebuggingManager`, `AdbService`, `CarrierConfigManager`, and `CarrierConfigLoader` was used to verify the behaviour described in `docs/TECHNICAL.md`. It was read through the LineageOS mirror (`lineage-23.0`/`lineage-24.0`).
+* Two other details came from general knowledge of AOSP and were verified on the Android 16 emulator. The first is the Settings extras `:settings:fragment_args_key` / `:settings:show_fragment_args` with the `toggle_adb_wireless` key, which open Developer options at Wireless debugging. The second is SystemUI's `WifiDebuggingActivity` ("Allow wireless debugging on this network?").
 
 ## Research sources
 
-How Android 17 hides Developer options state from third-party apps (`development_settings_enabled`
-and `adb_wifi_enabled` read as 0) was explained by:
+The following sources explained how Android 17 hides the state of Developer options from third-party apps, so that `development_settings_enabled` and `adb_wifi_enabled` read as 0:
 
 * [porter PR #122](https://github.com/d4rken-org/porter/pull/122): stop Android 17 QPR1 from blocking wireless Start
 * [JemRec PR #24](https://github.com/jemcik/JemRec/pull/24): Android 17 hidden debugging settings
@@ -76,4 +55,4 @@ and `adb_wifi_enabled` read as 0) was explained by:
 * [LADB issue #151](https://github.com/tytydraco/LADB/issues/151): "Wireless debugging is not enabled!" on Pixel 8 Pro
 * [Android 17 QPR1 Developer Settings: What Changed for Apps](https://ssmapps.com/android-17-qpr1-hides-developer-options-from-apps/) (ssmapps)
 
-The behaviour was then confirmed on a Pixel 9 Pro with Android 17 (`docs/TEST_RESULTS.md`).
+This behaviour was then confirmed on a Pixel 9 Pro running Android 17 (see `docs/TEST_RESULTS.md`).

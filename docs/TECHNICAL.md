@@ -2,25 +2,18 @@
 
 ## What gets written
 
-One `PersistableBundle` and one `CarrierConfigManager.overrideConfig(subId, bundle)` call per KT
-subscription:
+For each KT subscription, the app makes one `CarrierConfigManager.overrideConfig(subId, bundle)` call with a `PersistableBundle` that contains these two values:
 
 | Key | Value |
 |---|---|
 | `carrier_volte_available_bool` | `true` |
 | `ims.ims_user_agent_string` | `TTA-VoLTE/3.0 #MODEL#/#BUILD# Device-Type/Android_Phone OMD` |
 
-`#MODEL#` and `#BUILD#` are written literally; the IMS stack expands them (`ro.product.model`,
-`ro.build.id`), as documented on `CarrierConfigManager.Ims.KEY_IMS_USER_AGENT_STRING`.
+The app writes `#MODEL#` and `#BUILD#` literally. The IMS stack replaces them with `ro.product.model` and `ro.build.id`, as documented for `CarrierConfigManager.Ims.KEY_IMS_USER_AGENT_STRING`.
 
-A subscription is KT when its SIM reports MCC `450` and MNC `08`
-(`SubscriptionInfo.getMccString()/getMncString()`), physical SIM or eSIM alike. Every active KT
-subscription gets the bundle; nothing is written to any other subscription.
+The app treats a subscription as KT if its SIM reports MCC `450` and MNC `08` (`SubscriptionInfo.getMccString()/getMncString()`). This works the same way for physical SIMs and eSIMs. The app applies the values to every active KT subscription and does not write anything to other subscriptions.
 
-`overrideConfig` **merges** into the slot's existing runtime overrides, so unrelated carrier
-settings, and overrides from other tools, are preserved. Clearing (Restore Defaults) passes
-`null`, the only removal Android offers: it removes **every** runtime override on that slot,
-including any left by other tools such as Pixel IMS. Carrier-provided values are never touched.
+`overrideConfig` **merges** the new values into the slot's existing runtime overrides, so unrelated carrier settings and overrides from other tools are preserved. **Restore defaults** passes `null`, which is the only way Android provides to remove overrides. This removes **every** runtime override on that slot, including any set by other tools such as Pixel IMS. It does not change the values provided by the carrier.
 
 ## How privileges are obtained (no root, no Shizuku)
 
@@ -29,7 +22,7 @@ app process ──TLS, 127.0.0.1──► adbd (wireless debugging, paired once)
                                    │ shell: am instrument -w --no-restart … net.suhock.ktvolte/.Broker
                                    ▼
           net.suhock.ktvolte.Broker (Instrumentation, runs inside the app's own process)
-              UiAutomation.adoptShellPermissionIdentity()   ← public API; shell owns the connection
+              UiAutomation.adoptShellPermissionIdentity(…)  ← public API; shell owns the connection
               CarrierConfigManager.overrideConfig(subId, bundle)
               getConfigForSubId(...)                        ← verify effective values
               TelephonyManager.resetIms(slot)               ← once, only when no call is active
@@ -38,187 +31,100 @@ app process ──TLS, 127.0.0.1──► adbd (wireless debugging, paired once)
           results → INSTRUMENTATION_RESULT lines → parsed by the app
 ```
 
-* **Local ADB client**: [Kadb](https://github.com/flyfishxu/Kadb) (Apache-2.0), the library IMS for
-  Pixel embeds, following its approach. It is paired once with Android's "Pair device with pairing code". The ADB RSA
-  key is encrypted at rest with an AES-GCM key held in Android Keystore (non-exportable), lives
-  in `noBackupFilesDir`, and backup/device transfer are disabled.
-* **Shell permission identity**: `am instrument` is started by the shell, so the
-  `UiAutomationConnection` belongs to the shell. The public `UiAutomation` adopt/drop API lends
-  the app `MODIFY_PHONE_STATE` and `READ_PRECISE_PHONE_STATE` for the duration of the broker run.
-* **Why not `cmd phone cc set-value`**: Android 17's `CarrierConfigLoader.secureOverrideConfig`
-  rejects calls whose binder uid *is* the shell ("overrideConfig cannot be invoked by shell").
-  The broker calls with the app's uid and the shell's delegated permissions, which is accepted.
-  It would also write the two keys as two separate reloads.
+* **Local ADB client**: The app uses [Kadb](https://github.com/flyfishxu/Kadb) (Apache-2.0), the same library that IMS for Pixel uses, and follows the same approach. You pair it once using Android's "Pair device with pairing code". The ADB RSA key is stored in `noBackupFilesDir` and encrypted with a non-exportable AES-GCM key held in Android Keystore. Backup and device transfer are disabled.
+* **Shell permission identity**: The shell starts `am instrument`, so the `UiAutomationConnection` belongs to the shell. While the broker is running, the app uses the public `UiAutomation` adopt/drop API to borrow `MODIFY_PHONE_STATE`, `READ_PRECISE_PHONE_STATE`, and `READ_PRIVILEGED_PHONE_STATE`. It does not borrow any other shell permissions. `ImsMmTelManager.getRegistrationState()` requires the last of the three.
+* **Why the app doesn't use `cmd phone cc set-value`**: In Android 17, `CarrierConfigLoader.secureOverrideConfig` rejects calls if the binder uid *is* the shell ("overrideConfig cannot be invoked by shell"). The broker's calls are accepted because they use the app's uid with permissions delegated by the shell. The command would also write the two keys separately, causing two reloads.
 
 ### Avoiding the crash after a change
 
-Two separate mechanisms made earlier tools "crash" after every change:
+Earlier tools appeared to crash after every change for two separate reasons:
 
-1. `am instrument` **without `--no-restart`** force-stops the target package when the
-   instrumentation starts *and again when it finishes*
-   (`ActivityManagerService.startInstrumentation` / `finishInstrumentationLocked`,
-   `forceStopPackageLocked(..., "finished inst")`). If the instrumentation targets the app
-   itself, the app disappears. This also cancels the app's alarms and jobs.
-2. Android 17 removed the no-argument `IActivityManager.stopDelegateShellPermissionIdentity()`.
-   Code that calls it gets a `NoSuchMethodError` after the change already succeeded, which is
-   exactly "the change worked, then the app crashed". (Pixel IMS identified this and handles
-   it with a `LinkageError` catch.)
+1. If `am instrument` is run **without `--no-restart`**, it force-stops the target package when the instrumentation starts *and again when it finishes* (`ActivityManagerService.startInstrumentation` / `finishInstrumentationLocked`, `forceStopPackageLocked(..., "finished inst")`). If the app is its own instrumentation target, this closes the app. It also cancels the app's alarms and jobs.
+2. Android 17 removed the version of `IActivityManager.stopDelegateShellPermissionIdentity()` that takes no arguments. Code that calls it fails with a `NoSuchMethodError` after the change has already been made, so the change works but the app then crashes. Pixel IMS identified this problem and handles it by catching `LinkageError`.
 
-This app uses `--no-restart` (`INSTR_FLAG_NO_RESTART`, Android 12+; AMS then attaches the
-instrumentation to the already-running process and never force-stops it), uses only the public
-`UiAutomation.adopt/dropShellPermissionIdentity()`, does the work on the instrumentation thread
-(not the main thread), and catches every `Throwable`, returning it as a result value.
+To avoid both problems, this app uses `--no-restart` (`INSTR_FLAG_NO_RESTART`, Android 12+). With this flag, AMS attaches the instrumentation to the process that is already running and never force-stops it. The app also uses only the public `UiAutomation.adopt/dropShellPermissionIdentity()` methods and does its work on the instrumentation thread instead of the main thread. It catches every `Throwable` and returns it as a result value.
 
-A third crash path was found on the emulator: Android registers **one UiAutomation client at a
-time**. If another client (`uiautomator`, test tooling, another instrumentation) connects while
-the broker runs, the system unregisters the broker's connection, and `Instrumentation.finish()`,
-which disconnects it first, throws `IllegalStateException: UiAutomationService … not registered!`
-on the instrumentation thread. The work is already done, but the process dies before
-`am instrument` receives the results. `Broker.finishSafely()` catches this, clears the stale
-`mUiAutomation` field (through HiddenApiBypass) and finishes again, so the results arrive with
-`warning=UiAutomation taken over by another client`.
+Testing on the emulator revealed a third cause. Android allows only **one UiAutomation client at a time**. If another client (`uiautomator`, a testing tool, or another instrumentation) connects while the broker is running, the system unregisters the broker's connection. `Instrumentation.finish()` tries to disconnect that connection first, so it throws `IllegalStateException: UiAutomationService … not registered!` on the instrumentation thread. The work has already been done by then, but the process dies before `am instrument` receives the results. `Broker.finishSafely()` catches the exception, clears the stale `mUiAutomation` field through HiddenApiBypass, and calls finish again. The results are then delivered with `warning=UiAutomation taken over by another client`.
 
-## Persistence: investigated, not available
+## Why the overrides aren't persistent
 
-`overrideConfig(subId, bundle, persistent = true)` would survive reboots, but
-`CarrierConfigLoader.secureOverrideConfig` throws
-`SecurityException("overrideConfig with persistent=true only can be invoked by system app")` on
-`user` builds (verified in the Android 16 and Android 17 telephony sources, and reported by Pixel
-IMS on an Android 17 / 2026-11 Pixel for broker, shell and root callers). Retail Pixels are
-`user` builds, so the app uses the non-persistent override and restores it automatically.
+Calling `overrideConfig(subId, bundle, persistent = true)` would make the overrides survive a reboot. However, on `user` builds, `CarrierConfigLoader.secureOverrideConfig` throws `SecurityException("overrideConfig with persistent=true only can be invoked by system app")`. This was verified in the Android 16 and Android 17 telephony source code. Pixel IMS also reported it for broker, shell, and root callers on a Pixel running Android 17 (2026-11). Retail Pixels use `user` builds, so the app uses non-persistent overrides and restores them automatically.
 
 ## When overrides are lost
 
-Runtime overrides live in `CarrierConfigLoader.mOverrideConfigs[phoneId]` inside
-`com.android.phone`:
+Runtime overrides are stored in `CarrierConfigLoader.mOverrideConfigs[phoneId]` in the `com.android.phone` process:
 
-| Event | Override kept? | What the app does |
+| Event | Is the override kept? | What the app does |
 |---|---|---|
-| Reboot | **Lost** (phone process restarts) | `BOOT_COMPLETED` → restore |
-| `com.android.phone` crash/restart | **Lost** | `CARRIER_CONFIG_CHANGED` fires → restore |
-| Airplane mode on/off | Kept (not cleared by `clearConfigForPhone`) | `CARRIER_CONFIG_CHANGED` → check only, no write |
-| SIM re-initialisation / carrier config refresh | Kept | check only |
-| CarrierSettings package update | Kept (config reloads, overrides re-applied on top) | check only |
-| SIM swap / eSIM profile switch **in the same slot** | Kept, **and would apply to the new SIM** (overrides are per slot, not per SIM) | detected as "stale"; the override is cleared from the non-KT SIM |
-| KT SIM moves to another slot | New slot has no override | restore on the new slot |
-| App update | Kept | `MY_PACKAGE_REPLACED` → check |
+| Reboot | **No** (the phone process restarts) | Restores the override after `BOOT_COMPLETED` |
+| `com.android.phone` crashes or restarts | **No** | Restores the override after `CARRIER_CONFIG_CHANGED` |
+| Airplane mode is turned on or off | Yes (`clearConfigForPhone` does not clear it) | Checks the values after `CARRIER_CONFIG_CHANGED`, but doesn't write anything |
+| The SIM is reinitialised or the carrier config is refreshed | Yes | Only checks the values |
+| The CarrierSettings package is updated | Yes (the config is reloaded and the overrides are applied on top of it) | Only checks the values |
+| The SIM or eSIM profile is changed **in the same slot** | Yes, **and it would apply to the new SIM** because overrides belong to the slot, not the SIM | Detects the override as "stale" and clears it from the non-KT SIM |
+| The KT SIM is moved to another slot | The new slot has no override | Restores the override on the new slot |
+| The app is updated | Yes | Checks the values after `MY_PACKAGE_REPLACED` |
 
-"Check only" reads the effective values with `getConfigForSubId(subId, keys)`
-(`READ_PHONE_STATE`, no ADB). A write happens only when a value differs, so the app's own
-write, which itself triggers `CARRIER_CONFIG_CHANGED`, causes no loop.
+To check the values, the app calls `getConfigForSubId(subId, keys)`, which requires `READ_PHONE_STATE` but not ADB. It writes only if a value is different. This prevents a loop, because the app's own writes also trigger `CARRIER_CONFIG_CHANGED`.
 
 ## Boot-time restoration
 
-1. `BOOT_COMPLETED` (or `CARRIER_CONFIG_CHANGED`) → `Restorer.check()`: reads active
-   subscriptions and effective values (a few binder calls, no ADB).
-2. `Policy.plan()` decides **NONE / WAIT / FIX / REFRESH**:
-   * WAIT: no subscriptions yet, a KT config not loaded yet, or a call in progress.
-   * FIX: a KT subscription lacks a value, or a non-KT SIM carries the stale override.
-3. Work is a `JobScheduler` job with a **Wi-Fi network constraint**. Android itself only enables
-   wireless debugging on Wi-Fi the user marked "Always allow", so the job simply waits for Wi-Fi.
-   If Wi-Fi is lost mid-run, the run fails and the job is rescheduled under the same constraint.
-4. The job: notes whether wireless debugging is already on, sets `adb_wifi_enabled` to 1
-   (`WRITE_SECURE_SETTINGS`) if not, waits for `adbd`, and finds its random TLS port by scanning
-   `127.0.0.1:30000–65535` with a failing `bind()` (no traffic) and confirming the ADB
-   `CNXN → STLS` reply. The scan is adapted from KeepADB's `LoopbackAdbScan` (AGPL-3.0, see
-   NOTICE.md); mDNS is used only for the pairing port during setup. It then connects over TLS with the paired key and runs the broker.
-   "Already on" is `adb_wifi_enabled == 1`, or, from API 37, adbd answering on loopback: Android
-   17 redacts that setting to 0 for apps (see the limitations table), so a 0 there is "unknown".
-   On a Wi-Fi not marked "Always allow", Android sets the value straight back to 0 and shows
-   "Allow wireless debugging on this network?"; **Allow** (even without "Always allow") starts
-   adbd for that connection. So a 0 read back is not treated as a refusal: the run waits up to
-   60 s for adbd. If none appears, it fails as untrusted Wi-Fi (on API 37+ the message also
-   names Wi-Fi or Developer options being off, because the app cannot read which).
-5. The broker re-checks MCC/MNC under the shell identity, checks that no call is active, writes
-   the bundle, polls the effective values (up to 5 s), restarts IMS once for each written slot
-   (never during a call; the modem is not cycled), then polls IMS registration (up to 30 s).
-6. `adb_wifi_enabled` is restored to its previous value. A marker file survives a crash, so the
-   next run or the next boot turns wireless debugging back off if the app was killed mid-run.
-   The marker is also kept after a 60 s wait ran out, because Android's dialog stays on screen:
-   if Allow is tapped later, wireless debugging comes on with no run using it. The next
-   automatic run or boot turns it off; a user-requested run uses it instead (no second dialog)
-   and turns it off afterwards.
-7. Results are recorded separately: "override written", "effective" (`verified`), and
-   "IMS registered". The Android VoLTE toggle is never used as evidence.
+1. `BOOT_COMPLETED` or `CARRIER_CONFIG_CHANGED` triggers `Restorer.check()`, which reads the active subscriptions and their effective values. This takes a few binder calls and doesn't use ADB.
+2. `Policy.plan()` returns **NONE**, **WAIT**, **FIX**, or **REFRESH**:
+   * WAIT means that there are no subscriptions yet, a KT config hasn't loaded yet, or a call is in progress.
+   * FIX means that a KT subscription is missing a value, or that a non-KT SIM still has the stale override.
+3. The work is done in a `JobScheduler` job with a **Wi-Fi network constraint**, so it doesn't start until the phone is connected to Wi-Fi. Android only enables wireless debugging without asking on networks where the user selected "Always allow". If the Wi-Fi connection is lost during a run, the run fails and the job is rescheduled with the same constraint.
+4. The job turns on wireless debugging and connects to it:
+   * It first checks whether wireless debugging is already on. This is the case if `adb_wifi_enabled == 1` or, from API 37, if adbd responds on the loopback interface. Android 17 always reports this setting to apps as 0 (see the limitations table), so on that version a 0 means "unknown". If wireless debugging is not on, the job uses `WRITE_SECURE_SETTINGS` to set `adb_wifi_enabled` to 1 and waits for `adbd`.
+   * If the user hasn't selected "Always allow" for the Wi-Fi network, Android immediately sets the value back to 0 and shows "Allow wireless debugging on this network?". Tapping **Allow**, even without "Always allow", starts adbd for that connection. For this reason, the job doesn't treat a 0 as a refusal and waits up to 60 s for adbd. If adbd doesn't start, the run fails with an untrusted Wi-Fi error. On API 37+, the message also mentions that Wi-Fi or Developer options may be off, because the app can't tell which one is the cause.
+   * To find adbd's random TLS port, the job scans `127.0.0.1:30000–65535` for ports where `bind()` fails, which doesn't generate any traffic. It then checks for the ADB `CNXN → STLS` reply. The scan is adapted from KeepADB's `LoopbackAdbScan` (AGPL-3.0, see NOTICE.md). mDNS is used only to find the pairing port during setup.
+   * Finally, it connects over TLS with the paired key and runs the broker.
+5. The broker uses the shell identity to check the MCC/MNC again and makes sure that no call is active. It then writes the bundle and polls the effective values for up to 5 s. Next, it restarts IMS once for each slot it wrote to. It never does this during a call, and it doesn't restart the modem. Finally, it polls the IMS registration for up to 30 s.
+6. The job sets `adb_wifi_enabled` back to its previous value. If the app is killed during a run, a marker file tells the next run, or the check after the next boot, to turn wireless debugging off. The marker is also kept if the 60 s wait runs out, because Android's dialog stays on the screen. If the user taps Allow later, wireless debugging turns on even though no run is using it. The next automatic run or boot then turns it off. If the user starts a run instead, that run uses the open connection without showing a second dialog, and then turns wireless debugging off.
+7. The app records three results separately: whether the override was written, whether it is effective (`verified`), and whether IMS is registered. It never relies on the Android VoLTE switch to determine any of these.
 
-Retries use bounded exponential backoff: 30 s, 1 min, 2 min, … capped at 1 h, at most 30
-attempts (about a day). After that the app posts a notification and stops. Waiting for Wi-Fi
-costs no attempts.
+If a run fails, the app tries again after 30 s, 1 min, 2 min, and so on, up to a maximum delay of 1 h. After 30 attempts (about a day), it shows a notification and stops. Time spent waiting for Wi-Fi doesn't count as an attempt.
 
-### Untrusted Wi-Fi first, trusted Wi-Fi later
+### Moving from an untrusted to a trusted Wi-Fi network
 
-If wireless debugging is refused on the current Wi-Fi (not marked "Always allow"), that
-connection is remembered, so the system's "Allow wireless debugging on this network?" prompt
-appears at most once per connection, and the app **waits without using up attempts**:
+If Android refuses to enable wireless debugging because the current Wi-Fi network isn't marked "Always allow", the app remembers that connection. This way, Android's "Allow wireless debugging on this network?" prompt appears no more than once per connection. The app then **waits without using up any attempts**:
 
-1. A one-off job (`LEFT_WIFI_JOB_ID`) requiring a cellular network is scheduled. JobScheduler
-   matches network constraints against the app's *default* network, so it stays unsatisfied
-   while the phone is on that Wi-Fi (even with mobile data up) and runs as soon as the phone has
-   left it. It re-arms the restoration job with no delay; that job's Wi-Fi constraint then makes
-   it run on the next Wi-Fi connection.
-2. A fallback check every 15 minutes covers moving straight from one Wi-Fi to another, and phones
-   with mobile data off (where the cellular job cannot run). On the same untrusted connection a
-   check costs nothing: no ADB, no prompt, logged once.
+1. The app schedules a one-time job (`LEFT_WIFI_JOB_ID`) that requires a cellular network. JobScheduler checks network constraints against the app's *default* network, so the job can't run while the phone is on that Wi-Fi network, even if mobile data is available. It runs as soon as the phone leaves the network, and schedules the restoration job again without a delay. Because the restoration job requires Wi-Fi, it runs the next time the phone connects to a Wi-Fi network.
+2. The app also checks every 15 minutes. This covers cases where the phone switches directly from one Wi-Fi network to another, or where mobile data is off and the cellular job can't run. While the phone is still on the same untrusted connection, these checks don't use ADB or show a prompt, and they are logged only once.
 
-Connection marks are reset at boot, because network handles restart from the same numbers.
+The app forgets these connections after a reboot because Android reuses the same network handle numbers.
 
-The notification for this case ("KT VoLTE not applied: Wi-Fi not trusted") has an **Apply on
-this Wi-Fi** button. It starts an expedited job (`APPLY_JOB_ID`) that runs like Apply Now,
-ignoring the connection mark: it turns wireless debugging on, so Android's dialog appears while
-the user is looking, and waits up to 60 s for Allow. This makes a reboot on any Wi-Fi cost two
-taps. The notification is removed once the configuration is applied by any run. Apply Now in
-the app behaves the same way.
+In this situation, the app shows the notification "KT VoLTE not applied: Wi-Fi not trusted" with an **Apply on this Wi-Fi** button. The button starts an expedited job (`APPLY_JOB_ID`) that works like **Apply now** and runs even if the connection was refused before. It turns on wireless debugging, so Android's dialog appears while the user is looking at the phone, and waits up to 60 s for the user to tap Allow. This means that restoring VoLTE after a reboot takes only two taps on any Wi-Fi network. The notification is removed as soon as any run applies the configuration. **Apply now** in the app works the same way.
 
-Rejected design: a `PendingIntent` network callback (`registerNetworkCallback(request,
-PendingIntent)`) cannot detect "a new Wi-Fi arrived". ConnectivityService sends it once, at once
-for an already connected matching network, and releases the request about 5 s after the send
-(observed in `dumpsys connectivity`: REGISTER → RELEASE 5 s later), so it would fire for the
-untrusted Wi-Fi itself and then be gone.
+Using a network callback with a `PendingIntent` (`registerNetworkCallback(request, PendingIntent)`) was also considered, but it can't detect when the phone connects to a new Wi-Fi network. ConnectivityService sends the intent only once. If a matching network is already connected, it sends the intent immediately, and then releases the request about 5 s later (`dumpsys connectivity` shows REGISTER → RELEASE 5 s later). The callback would therefore be triggered by the untrusted Wi-Fi network and then stop working.
 
-### Screen, tile and "not needed" detection
+### Status display and "not needed" detection
 
-The screen's top line and the Quick Settings tile come from `Status.headline()` (pure, unit
-tested), in this order: no phone permission, no KT SIM, KT's own config already has both values,
-applied (ready once IMS is registered), applying, setup incomplete, automatic restoration off,
-no Wi-Fi, current Wi-Fi refused wireless debugging, otherwise not applied yet.
+`Status.headline()` determines the status shown at the top of the screen and on the Quick Settings tile. It is a pure function with unit tests. It checks for the following conditions, in this order: the phone permission is missing, there is no KT SIM, KT's own config already has both values, the settings are applied (shown as ready once IMS is registered), the settings are being applied, setup is incomplete, automatic restoration is off, there is no Wi-Fi, or the current Wi-Fi network refused wireless debugging. If none of these apply, it shows that the settings haven't been applied yet.
 
-"KT's own settings on this phone" is read once per boot by `Restorer.recordNative()`, from the first loaded
-KT config after `BOOT_COMPLETED` and before the app's first write that boot (the override does
-not survive a reboot, so that is KT's own value). It is recorded only after the app has seen
-this boot's `BOOT_COMPLETED`: after an install, a data wipe or the move from `dev.ktvolte` in the
-middle of a boot, an override written earlier in that boot is still in place and would be
-mistaken for KT's own values (found on the emulator during development). Another tool that
-overrides the KT config at boot before this app reads it would have the same effect.
+`Restorer.recordNative()` determines the value of "KT's own settings on this phone" once per boot. It uses the first KT config loaded after `BOOT_COMPLETED`, before the app makes its first write. Because overrides don't survive a reboot, this config contains KT's own values. The app records them only if it has received `BOOT_COMPLETED` since the phone last started. Otherwise, after an installation, a data wipe, or the move from `dev.ktvolte`, the app could mistake an override written earlier in the same boot for KT's own values. This problem was found on the emulator during development. The result would also be wrong if another tool overrode the KT config after a reboot before this app could read it.
 
 ### Keeping the pairing alive
 
-Android forgets an ADB key that has not connected for `adb_allowed_connection_time` (default
-7 days). If the phone runs a week without a reboot, the pairing would expire and the next boot
-would need re-pairing. The app therefore schedules one connection ("REFRESH") at half the
-timeout (about every 3.5 days), only when it has not connected in that time. If you turn on
-Developer options → "Disable adb authorization timeout", the timeout is 0 and no refresh
-happens.
+Android removes an ADB key if it hasn't been used to connect within the period set by `adb_allowed_connection_time`, which is 7 days by default. If the phone ran for a week without a reboot, the pairing would expire and you would have to pair the app again after the next boot. To prevent this, the app makes a connection ("REFRESH") after half that period, or about every 3.5 days, if it hasn't connected for another reason. If you turn on "Disable adb authorization timeout" in Developer options, the timeout is 0 and the app doesn't need to refresh the key.
 
 ## Android-version-specific limitations
 
-| Limitation | Where | Effect / fallback |
+| Limitation | Android versions | Effect or workaround |
 |---|---|---|
-| Persistent overrides need a system app | Android 16, 17 user builds | Boot-time reapplication (above) |
-| `overrideConfig` rejected when the binder uid is the shell | Android 17 | Broker uses the app uid with shell permissions |
-| `stopDelegateShellPermissionIdentity()` removed | Android 17 | Not used |
-| `am instrument` force-stops the target without `--no-restart` | All | `--no-restart` (Android 12+) |
-| Wireless debugging needs Wi-Fi the user trusted ("Always allow on this network"), **per BSSID** | Android 11+ | Mesh / multi-AP networks need "Always allow" once per access point. The app waits for trusted Wi-Fi. On other Wi-Fi, tapping Allow once in Android's dialog (or the app's "Apply on this Wi-Fi" button, then Allow) applies it for that connection; **with no Wi-Fi at all after a reboot, VoLTE stays off until you reach Wi-Fi** |
-| Wireless debugging cannot start without Wi-Fi at all | Android 11–17 | Same as above |
-| Developer options must stay enabled | All | Turning Developer options off disables ADB; the app reports it (on Android 17 only as "wireless debugging did not start", see below) |
-| Developer state redacted for third-party apps: `development_settings_enabled` and `adb_wifi_enabled` read 0 | Android 17 QPR1+ (confirmed on Pixel 9 Pro, `CP4A.261205.008.B2`) | From API 37 a 0 is treated as unknown; whether wireless debugging is on is decided by adbd's loopback TLS port. A 1 is still trusted. Writing `adb_wifi_enabled` with `WRITE_SECURE_SETTINGS` still works |
-| One UiAutomation client at a time | All | Another client during a broker run used to crash the app after the write; `Broker.finishSafely()` recovers and still reports the result |
-| ADB key expires after `adb_allowed_connection_time` (7 days) | Android 11+ | REFRESH connection every ~3.5 days, or disable the timeout |
-| Android 12/12L forget "Always allow" on reboot | 12/12L only | Not relevant to Android 16/17 |
-| Local network protection for apps targeting SDK 37 | Android 17 | App targets SDK 36. The connect port is found on loopback without mDNS; only pairing uses mDNS, and typing "PORT CODE" bypasses it |
-| `WRITE_SECURE_SETTINGS` grant blocked by some OEM builds | Not Pixel | n/a |
-| IMS registration needs `READ_PRECISE_PHONE_STATE` | All | Only known from the last broker run ("checked HH:MM"); otherwise "Unknown" |
+| Only system apps can make persistent overrides | Android 16 and 17 `user` builds | The app applies the overrides again after each boot, as described above |
+| `overrideConfig` rejects calls if the binder uid is the shell | Android 17 | The broker uses the app's uid with shell permissions |
+| `stopDelegateShellPermissionIdentity()` was removed | Android 17 | The app doesn't use it |
+| `am instrument` force-stops the target unless `--no-restart` is used | All | The app uses `--no-restart` (Android 12+) |
+| Wireless debugging requires a Wi-Fi network that the user trusts ("Always allow on this network"), and trust is stored **per BSSID** | Android 11+ | On mesh networks and networks with multiple access points, you need to select "Always allow" once for each access point. The app waits for a trusted network. On other networks, you can tap Allow in Android's dialog, or tap "Apply on this Wi-Fi" in the app's notification and then Allow, to apply the settings for that connection |
+| Wireless debugging can't start without Wi-Fi | Android 11–17 | **If Wi-Fi isn't available after a reboot, VoLTE stays off until you connect to a Wi-Fi network** |
+| Developer options must stay on | All | Turning Developer options off disables ADB. The app reports this, but on Android 17 it can only say that "wireless debugging did not start" (see the next row) |
+| Android hides developer settings from third-party apps, so `development_settings_enabled` and `adb_wifi_enabled` read as 0 | Android 17 QPR1+ (confirmed on Pixel 9 Pro, `CP4A.261205.008.B2`) | From API 37, the app treats a 0 as unknown and checks adbd's loopback TLS port to see if wireless debugging is on. It still relies on a value of 1. Writing `adb_wifi_enabled` with `WRITE_SECURE_SETTINGS` still works |
+| Only one UiAutomation client can be connected at a time | All | If another client connected while the broker was running, the app used to crash after writing the values. `Broker.finishSafely()` now recovers from this and still reports the result |
+| ADB keys expire after `adb_allowed_connection_time` (7 days) | Android 11+ | The app makes a REFRESH connection about every 3.5 days. You can also disable the timeout |
+| "Always allow" is forgotten after a reboot | Android 12/12L only | This doesn't affect Android 16/17 |
+| Apps that target SDK 37 are subject to local network protection | Android 17 | The app targets SDK 36. It finds the connection port on the loopback interface without using mDNS. It uses mDNS only for pairing, and you can avoid that by entering "PORT CODE" |
+| Some manufacturers' builds don't allow `WRITE_SECURE_SETTINGS` to be granted | Not applicable to Pixels | None |
+| Reading the IMS registration requires `READ_PRECISE_PHONE_STATE` | All | The app only knows the status from the last time the broker ran ("checked HH:MM"). Otherwise, it shows "Unknown" |
 
-**Smallest manual fallback** if unattended restoration is impossible (no trusted Wi-Fi, key
-revoked, Developer options off): connect to trusted Wi-Fi and tap **Apply Now**. If the app says
-it needs re-pairing, tap the setup button and enter a new pairing code. No PC is needed in either
-case.
+**Restoring VoLTE manually:** If the app can't restore VoLTE automatically because there is no trusted Wi-Fi network, the key was revoked, or Developer options are off, fix the problem, connect to a trusted Wi-Fi network, and tap **Apply now**. If the app says that it needs to be paired again, tap **Start pairing** and enter the new pairing code. You don't need a PC for any of this.

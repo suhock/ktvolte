@@ -1,23 +1,26 @@
 # Reproducible build
 
-Requirements: JDK 17+ (built with OpenJDK 21), Android SDK with platform `android-37`
-(compileSdk 37, minor 37.2 used) and build-tools 36. Network access to Google Maven and Maven
-Central; no JitPack is needed, because `spake2-java` is vendored.
+To build the app, you need JDK 17 or later (OpenJDK 21 was used for development) and the Android SDK with platform `android-37` (compileSdk 37; minor version 37.2 was used) and build-tools 36. You also need network access to Google Maven and Maven Central. JitPack is not needed because `spake2-java` is included in the repository.
 
 ```sh
 echo "sdk.dir=/path/to/android-sdk" > local.properties
 ./gradlew testDebugUnitTest :spake2:test lintDebug assembleDebug   # tests, lint, debug APK
 ```
 
-Pinned toolchain: Gradle 9.9.4 (wrapper, distribution SHA-256
-`b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b`), Android Gradle Plugin
-9.5.3, Kotlin 2.4.21 (Kadb 2.1.5 is compiled with Kotlin 2.4), Kadb 2.1.5, HiddenApiBypass 6.2,
-kotlinx-coroutines 1.11.0.
+The build uses these pinned versions: Gradle 9.9.4 (wrapper, distribution SHA-256 `b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b`), Android Gradle Plugin 9.5.3, Kotlin 2.4.21 (Kadb 2.1.5 is compiled with Kotlin 2.4), Kadb 2.1.5, HiddenApiBypass 6.2, and kotlinx-coroutines 1.11.0.
+
+## Dependency verification
+
+Gradle checks every plugin and library it downloads against the SHA-256 checksums in `gradle/verification-metadata.xml`. It checks the Gradle distribution itself against `distributionSha256Sum` in `gradle/wrapper/gradle-wrapper.properties`. After you change a dependency, a plugin, or the Gradle version, regenerate the metadata file and review the changes:
+
+```sh
+./gradlew --write-verification-metadata sha256 \
+        testDebugUnitTest :spake2:test lintDebug assembleDebug assembleRelease spotlessCheck
+```
 
 ## Release APK
 
-The release build must be signed. Updates must keep the same key, and the instrumentation
-needs the same signature as the app; it is the same APK, so this is automatic.
+The release build must be signed, and every update must be signed with the same key. The instrumentation must also have the same signature as the app, but it is part of the same APK, so this happens automatically.
 
 ```sh
 keytool -genkeypair -keystore release.keystore -storetype PKCS12 -alias ktvolte \
@@ -32,27 +35,21 @@ EOF
 # → app/build/outputs/apk/release/app-release.apk
 ```
 
-`release.keystore` and `keystore.properties` are git-ignored. Back them up: without them you
-cannot install an update over the existing app. Uninstalling and reinstalling means pairing
-and the one-time setup again.
+Git ignores `release.keystore` and `keystore.properties`, so make sure to back them up. Without them, you can't install an update over the existing app. You would have to uninstall the app, reinstall it, and go through pairing and setup again.
 
-Release builds are not debuggable, which matters: on a debuggable build, any ADB host could
-`run-as` the app and use its paired key.
+Release builds are not debuggable. This is important because any ADB host could use `run-as` on a debuggable build to access the app's data and use its paired key.
 
 ## Publishing a release
 
-`.github/workflows/release.yml` builds the signed APK on GitHub and publishes it as a release
-when a `v<versionName>` tag is pushed:
+When you push a `v<versionName>` tag, `.github/workflows/release.yml` builds the signed APK on GitHub and publishes it as a release:
 
 ```sh
 git tag v1.0.9 && git push origin v1.0.9
 ```
 
-The tag must match `versionName` in `app/build.gradle.kts`. The release carries
-`KtVolte-<version>.apk` and its `.sha256`. Running the workflow by hand (Actions → Release →
-Run workflow) builds the same files as a workflow artifact and publishes nothing.
+The tag must match `versionName` in `app/build.gradle.kts`. The release includes `KtVolte-<version>.apk` and its `.sha256` file. If you run the workflow manually (Actions → Release → Run workflow), it builds the same files and saves them as a workflow artifact, but does not publish a release.
 
-The workflow signs with three repository secrets:
+The workflow needs three repository secrets to sign the APK:
 
 ```sh
 base64 -w0 release.keystore | gh secret set KEYSTORE_BASE64
@@ -66,6 +63,4 @@ gh secret set KEY_PASSWORD        # keyPassword from keystore.properties
 adb install app/build/outputs/apk/release/app-release.apk
 ```
 
-You can also copy the APK to the phone and open it (allow "Install unknown apps" for your file
-manager). Play Protect may show a warning for an unknown developer; follow its prompts, which
-the app does not bypass.
+You can also copy the APK to the phone and open it there. You will need to allow your file manager to "Install unknown apps". Play Protect may warn you that the developer is unknown. If it does, follow the instructions on the screen.
