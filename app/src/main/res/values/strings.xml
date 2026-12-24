@@ -7,25 +7,25 @@
     <string name="detail_no_permission">The app needs phone access to see your SIMs.</string>
     <string name="head_no_kt">No KT SIM found</string>
     <string name="detail_no_kt">Insert a KT SIM or turn on the KT eSIM.</string>
-    <string name="head_not_needed">Not needed any more</string>
-    <string name="detail_not_needed">KT\'s own settings on this phone already include VoLTE and the KT user agent. You can turn off automatic restoration or uninstall the app.</string>
+    <string name="head_not_needed">No longer needed</string>
+    <string name="detail_not_needed">KT\'s own settings on this phone now include VoLTE and the KT user agent. You can turn off automatic restoration or uninstall the app.</string>
     <string name="head_ready">VoLTE ready on KT</string>
-    <string name="detail_ready">Settings applied and registered with KT.</string>
+    <string name="detail_ready">The settings are applied and VoLTE is registered with KT.</string>
     <string name="head_applied">KT settings applied</string>
-    <string name="detail_applied_ims_unknown">VoLTE registration hasn\'t been checked since the phone started.</string>
-    <string name="detail_applied_ims_not">VoLTE is not registered yet. It can take a minute; if it stays like this, check mobile data and the VoLTE switch in SIM settings.</string>
+    <string name="detail_applied_ims_unknown">VoLTE registration hasn\'t been checked since the phone was restarted.</string>
+    <string name="detail_applied_ims_not">VoLTE isn\'t registered yet. This can take a minute. If nothing changes, check mobile data and the VoLTE switch in the SIM settings.</string>
     <string name="head_applying">Applying…</string>
-    <string name="detail_applying">This takes up to a minute. If Android asks to allow wireless debugging, tap Allow.</string>
+    <string name="detail_applying">This can take up to a minute. If Android asks whether to allow wireless debugging, tap Allow.</string>
     <string name="head_setup_needed">Setup needed</string>
-    <string name="detail_setup_needed">Finish the steps below once. After that the app works on its own.</string>
+    <string name="detail_setup_needed">Complete the steps below. You only need to do this once.</string>
     <string name="head_auto_off">Not applied: automatic restoration is off</string>
     <string name="detail_auto_off">Tap Apply now, or turn automatic restoration back on.</string>
     <string name="head_no_wifi">Waiting for Wi-Fi</string>
-    <string name="detail_no_wifi">Android needs Wi-Fi to run wireless debugging. The settings are applied as soon as you connect.</string>
+    <string name="detail_no_wifi">Wireless debugging only works over Wi-Fi. The settings will be applied when you connect.</string>
     <string name="head_untrusted">Not applied: this Wi-Fi isn\'t trusted</string>
-    <string name="detail_untrusted">Tap Apply now, then Allow when Android asks. Tick \"Always allow on this network\" for Wi-Fi you use often.</string>
+    <string name="detail_untrusted">Tap Apply now, and then tap Allow when Android asks. If you use this Wi-Fi network often, select \"Always allow on this network\" as well.</string>
     <string name="head_not_applied">Not applied yet</string>
-    <string name="detail_not_applied">It should be applied shortly. Tap Apply now to do it at once.</string>
+    <string name="detail_not_applied">The settings should be applied shortly. To apply them right away, tap Apply now.</string>
 
     <!-- Buttons. -->
     <string name="apply_now">Apply now</string>
@@ -57,34 +57,34 @@
     <string name="value_not_registered">Not registered (checked %1$s)</string>
     <string name="value_slot_sim">Slot %1$d SIM</string>
     <string name="value_slot_esim">Slot %1$d eSIM</string>
-    <string name="native_unknown">Checked at the next restart</string>
-    <string name="native_volte_off">VoLTE off, so this app is needed</string>
-    <string name="native_needs_ua">VoLTE on but without the KT user agent, so this app is needed</string>
-    <string name="native_has_all">VoLTE and the KT user agent already set, so this app isn\'t needed</string>
+    <string name="native_unknown">Will be checked after the next restart</string>
+    <string name="native_volte_off">VoLTE is off, so you need this app</string>
+    <string name="native_needs_ua">VoLTE is on but the KT user agent is missing, so you need this app</string>
+    <string name="native_has_all">VoLTE and the KT user agent are already set, so you don\'t need this app</string>
 
     <!-- Restore defaults dialog. -->
     <string name="restore_title">Restore defaults?</string>
-    <string name="restore_message">Removes this app\'s settings from the KT SIM (and any other runtime override on that SIM slot) and turns off automatic restoration.</string>
+    <string name="restore_message">This removes the app\'s settings from the KT SIM and turns off automatic restoration. It also removes any settings that other apps have overridden on that SIM slot.</string>
     <string name="restore_confirm">Restore</string>
     <string name="cancel">Cancel</string>
 
     <!-- Setup checklist. -->
     <string name="section_setup">Setup</string>
     <string name="step_phone">Allow phone access</string>
-    <string name="step_phone_detail">To find the KT SIM.</string>
+    <string name="step_phone_detail">The app needs this to find your KT SIM.</string>
     <string name="step_notifications">Allow notifications</string>
-    <string name="step_notifications_detail">The pairing code is typed into a notification.</string>
+    <string name="step_notifications_detail">You will enter the pairing code in a notification.</string>
     <string name="step_devopts">Turn on Developer options</string>
-    <string name="step_devopts_detail">Settings → About phone → tap Build number 7 times.</string>
-    <string name="step_devopts_detail_unknown">Settings → About phone → tap Build number 7 times. Android 17 doesn\'t let apps check this; skip it if Developer options are already on.</string>
+    <string name="step_devopts_detail">Go to Settings → About phone and tap Build number seven times.</string>
+    <string name="step_devopts_detail_unknown">Go to Settings → About phone and tap Build number seven times. Android 17 doesn\'t let apps check whether Developer options are on, so skip this step if you have already turned them on.</string>
     <string name="step_wifi">Connect to your home Wi-Fi</string>
-    <string name="step_wifi_detail">Wireless debugging only runs on Wi-Fi.</string>
+    <string name="step_wifi_detail">Wireless debugging only works over Wi-Fi.</string>
     <string name="step_pair">Pair with wireless debugging</string>
-    <string name="step_pair_detail">1. Turn on Wireless debugging and tick \"Always allow on this network\".\n2. Tap \"Pair device with pairing code\" and keep the code on screen.\n3. Pull down the notifications and type the code into \"Pair KT VoLTE\".</string>
-    <string name="step_grants">Finish permissions</string>
-    <string name="step_grants_detail">Done automatically after pairing. If it failed, turn on Wireless debugging and tap Retry.</string>
+    <string name="step_pair_detail">1. Turn on Wireless debugging and select \"Always allow on this network\".\n2. Tap \"Pair device with pairing code\" and leave the code on the screen.\n3. Pull down the notification shade and enter the code in the \"Pair KT VoLTE\" notification.</string>
+    <string name="step_grants">Grant the remaining permissions</string>
+    <string name="step_grants_detail">This happens automatically after pairing. If it fails, turn on Wireless debugging and tap Retry.</string>
     <string name="step_apply">Apply the KT settings</string>
-    <string name="step_apply_detail">Done automatically after pairing.</string>
+    <string name="step_apply_detail">This happens automatically after pairing.</string>
     <string name="action_allow">Allow</string>
     <string name="action_open_about">About phone</string>
     <string name="action_wifi">Wi-Fi settings</string>
@@ -98,18 +98,18 @@
     <!-- Notifications. -->
     <string name="channel_action">Needs your action</string>
     <string name="channel_info">Status</string>
-    <string name="n_gave_up_title">Automatic restoration gave up</string>
-    <string name="n_gave_up_text">%1$s. Tap Apply now when the cause is fixed.</string>
+    <string name="n_gave_up_title">Automatic restoration failed</string>
+    <string name="n_gave_up_text">Reason: %1$s. Once you have fixed the problem, open the app and tap Apply now.</string>
     <string name="n_setup_title">KT VoLTE setup needed</string>
-    <string name="n_setup_text">Open the app to finish setup.</string>
+    <string name="n_setup_text">Open the app to finish setting it up.</string>
     <string name="n_untrusted_title">KT VoLTE not applied: Wi-Fi not trusted</string>
-    <string name="n_untrusted_text">Tap \"Apply on this Wi-Fi\", then Allow in Android\'s dialog (\"Always allow\" skips this next time). Otherwise it is applied on the next trusted Wi-Fi.</string>
+    <string name="n_untrusted_text">Tap \"Apply on this Wi-Fi\", and then tap Allow when Android asks. If you select \"Always allow\", Android won\'t ask again on this network. Otherwise, the settings will be applied the next time you connect to a trusted Wi-Fi network.</string>
     <string name="n_untrusted_action">Apply on this Wi-Fi</string>
-    <string name="n_repair_title">KT VoLTE needs pairing again</string>
-    <string name="n_repair_text">Android no longer trusts the app. Open the app and run setup.</string>
-    <string name="n_cannot_title">KT VoLTE cannot restore</string>
-    <string name="n_ims_title">KT VoLTE applied, not registered yet</string>
-    <string name="n_ims_text">The settings are in place, but VoLTE isn\'t registered yet. Open the app if it stays like this.</string>
+    <string name="n_repair_title">KT VoLTE needs to be paired again</string>
+    <string name="n_repair_text">Android no longer trusts the app. Open the app and go through setup again.</string>
+    <string name="n_cannot_title">KT VoLTE can\'t restore the settings</string>
+    <string name="n_ims_title">KT VoLTE applied but not registered yet</string>
+    <string name="n_ims_text">The settings are applied, but VoLTE isn\'t registered yet. If you still don\'t have VoLTE after a few minutes, open the app.</string>
     <string name="n_applied_title">KT VoLTE applied</string>
     <string name="n_applied_text">VoLTE is registered with KT.</string>
     <string name="n_no_wifi_title">KT VoLTE not applied</string>
@@ -118,15 +118,15 @@
     <string name="n_paired_text">Applying the KT settings…</string>
     <string name="n_pair_failed_title">KT VoLTE pairing failed</string>
     <string name="n_pair_title">Pair KT VoLTE</string>
-    <string name="n_pair_text">Wireless debugging → Pair device with pairing code, then type the code here.</string>
+    <string name="n_pair_text">Go to Wireless debugging → Pair device with pairing code, and then enter the code here.</string>
     <string name="n_pair_action">Enter code</string>
-    <string name="n_pair_hint">6-digit code (or PORT CODE)</string>
-    <string name="n_pair_bad_title">Pairing code not understood</string>
-    <string name="n_pair_bad_text">Type the 6 digits, or PORT CODE.</string>
+    <string name="n_pair_hint">6-digit code, or port and code</string>
+    <string name="n_pair_bad_title">Invalid pairing code</string>
+    <string name="n_pair_bad_text">Enter the 6-digit code, or the port and the code separated by a space.</string>
     <string name="n_pairing_title">Pairing…</string>
-    <string name="n_pairing_text">Keep the pairing code on screen.</string>
+    <string name="n_pairing_text">Leave the pairing code on the screen.</string>
     <string name="n_tip_title">Tip: trust this Wi-Fi</string>
-    <string name="n_tip_text">If you use this Wi-Fi often, tick \"Always allow on this network\" next time Android asks. Then the settings come back on their own after a restart.</string>
+    <string name="n_tip_text">If you use this Wi-Fi network often, select \"Always allow on this network\" the next time Android asks. The settings will then be restored automatically after a restart.</string>
 
     <!-- Quick Settings tile. -->
     <string name="tile_label">KT VoLTE</string>

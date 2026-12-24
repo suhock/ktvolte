@@ -50,7 +50,7 @@ data class Plan(
 object Policy {
     /**
      * Decides what to do for the current telephony state.
-     * [force] is a user request (Apply Now) and ignores the automatic-restoration switch.
+     * [force] is a user request (Apply now) and ignores the automatic-restoration switch.
      * [lastAdbMs]/[keyTimeoutMs] keep the ADB pairing from expiring (adb_allowed_connection_time).
      */
     fun plan(

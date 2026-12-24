@@ -57,7 +57,7 @@ object Adb {
         val p = port ?: nsdPort(ctx, "_adb-tls-pairing._tcp", 10_000)
             ?: throw AdbFailure(
                 AdbFailure.Kind.NO_PORT,
-                "pairing service not found: reply with \"PORT CODE\" from the pairing dialog",
+                "Pairing service not found. Enter both the port and the code from the pairing dialog.",
             )
         runBlocking { Kadb.pair("127.0.0.1", p, code, "KT VoLTE (on-device)") }
     }

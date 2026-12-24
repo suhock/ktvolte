@@ -196,7 +196,7 @@ object Restorer {
 
     /**
      * Runs one restoration pass. Returns the delay until the next try, or null when done.
-     * [force] is a user request (Apply Now, setup, the notification button); [fromNotification] reports the outcome
+     * [force] is a user request (Apply now, setup, the notification button); [fromNotification] reports the outcome
      * in a notification, since the user is not looking at the app.
      */
     fun run(ctx: Context, force: Boolean, network: Network?, fromNotification: Boolean = false): Long? =
@@ -235,7 +235,7 @@ object Restorer {
                 subs.joinToString {
                     "sub ${it.subId} slot ${it.slot} ${it.mcc}-${it.mnc}${if (it.embedded) " eSIM" else ""}"
                 }
-            log(ctx, "Apply Now: $described")
+            log(ctx, "Apply now: $described")
         }
         when (plan.action) {
             Action.NONE -> {
@@ -532,14 +532,14 @@ object Restorer {
             cancel(LEFT_WIFI_JOB_ID)
         }
         val ids = snapshot(ctx).orEmpty().filter { it.isKt || it.uaOk }.map { it.subId }
-        log(ctx, "Restore Defaults: automatic restoration disabled; clearing subs $ids")
+        log(ctx, "Restore defaults: automatic restoration disabled; clearing subs $ids")
         if (ids.isEmpty()) return
         try {
             val command = "am instrument -w --no-restart -e clear '${ids.joinToString(",")}' ${ctx.packageName}/.Broker"
             val res = Adb.withAdb(ctx) { Parse.instrumentResults(Adb.shell(it, command)) }
             log(ctx, "broker: " + res.entries.joinToString { "${it.key}=${it.value}" })
         } catch (e: AdbFailure) {
-            log(ctx, "Restore Defaults failed: ${e.kind}: ${e.message}")
+            log(ctx, "Restore defaults failed: ${e.kind}: ${e.message}")
         } finally {
             refreshTile(ctx)
         }
