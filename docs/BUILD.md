@@ -44,10 +44,10 @@ Release builds are not debuggable. This is important because any ADB host could 
 When you push a `v<versionName>` tag, `.github/workflows/release.yml` builds the signed APK on GitHub and publishes it as a release:
 
 ```sh
-git tag v1.0.9 && git push origin v1.0.9
+git tag v1.0.10 && git push origin v1.0.10
 ```
 
-The tag must match `versionName` in `app/build.gradle.kts`. The release includes `KtVolte-<version>.apk` and its `.sha256` file. If you run the workflow manually (Actions → Release → Run workflow), it builds the same files and saves them as a workflow artifact, but does not publish a release.
+The tag must match `versionName` in `app/build.gradle.kts`, and `CHANGELOG.md` must have an entry for that version, which is used as the release notes. The release includes `KtVolte-<version>.apk` and its `.sha256` file. If you run the workflow manually (Actions → Release → Run workflow), it builds the same files and saves them as a workflow artifact, but does not publish a release.
 
 The workflow needs three repository secrets to sign the APK:
 
