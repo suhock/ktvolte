@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 * Redesigned the app's screen. The status is now a card with an icon that is green when VoLTE is ready and yellow when you need to do something, and automatic restoration is a switch.
+* The app icon, the notification icon and the Quick Settings tile now show a handset with "LTE", so notifications no longer look like a call in progress.
 * Setup now opens one step at a time and shows how many are done.
 * The diagnostic log now has its own screen. It and **About & licences** are in the menu in the top-right corner.
 * The **Apply now** button says **Apply again** once the settings are applied.

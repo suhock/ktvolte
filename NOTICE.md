@@ -47,6 +47,10 @@ AOSP (Apache-2.0) was the reference for the platform behaviour that this app rel
 
 The status badge (`bg_badge.xml`, `level_good.xml`, `level_attention.xml`) and its green and yellow were copied from the banner in AOSP's Settings library (`SettingsLib`, `android16-release`). The colour values come from [Material Components for Android](https://github.com/material-components/material-components-android) (Apache-2.0).
 
+## Material Icons
+
+The app icon and the notification icon combine the `call` and `lte_mobiledata` icons from Google's [Material Icons](https://github.com/google/material-design-icons) (Apache-2.0).
+
 ## Research sources
 
 The following sources explained how Android 17 hides the state of Developer options from third-party apps, so that `development_settings_enabled` and `adb_wifi_enabled` read as 0:
