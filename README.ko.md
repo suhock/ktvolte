@@ -4,7 +4,7 @@
 
 KT SIM(MCC 450 / MNC 08)을 사용하는 구글 픽셀(Google Pixel)에서 VoLTE를 켜고, 재부팅할 때마다 자동으로 다시 켜 주는 단독 실행형 Android 앱입니다. 루팅, Shizuku, PC가 필요하지 않습니다.
 
-<img src="docs/screenshots/status.png" width="300" alt="앱의 메인 화면: KT VoLTE 사용 가능, 설정이 적용되고 등록된 상태"> <img src="docs/screenshots/sim-settings.png" width="300" alt="VoLTE 스위치가 켜져 있는 Android의 KT SIM 설정 화면">
+<img src="docs/screenshots/ko/status.png" width="300" alt="앱의 메인 화면: KT VoLTE 사용 가능, 설정이 적용되고 등록된 상태"> <img src="docs/screenshots/ko/sim-settings.png" width="300" alt="VoLTE 스위치가 켜져 있는 Android의 KT SIM 설정 화면">
 
 * **재부팅 후 자동 복원.** 신뢰하는 Wi-Fi에 연결되면 따로 조작하지 않아도 VoLTE가 다시 켜집니다.
 * **PC 없이 설정.** Android의 무선 디버깅과 한 번 페어링하면 앱이 필요한 권한을 스스로 부여합니다.
@@ -50,7 +50,7 @@ Android에서는 셸만 이 값을 재정의할 수 있으며, 재정의한 값�
 
 Android 15 이상이 필요하며, Pixel 9 Pro에서 테스트했습니다. 초기 설정은 한 번만 하면 되고, 모든 과정을 휴대전화에서 할 수 있습니다. 설정이 끝날 때까지 앱에 단계별 버튼이 있는 체크리스트가 표시됩니다.
 
-<img src="docs/screenshots/setup.png" width="300" alt="초기 설정 단계: 전화 권한, 알림, 개발자 옵션, Wi-Fi, 페어링, 권한, 적용">
+<img src="docs/screenshots/ko/setup.png" width="300" alt="초기 설정 단계: 전화 권한, 알림, 개발자 옵션, Wi-Fi, 페어링, 권한, 적용">
 
 1. [최신 릴리스](https://github.com/suhock/ktvolte/releases/latest)에서 APK를 받아 설치하고 **KT VoLTE**를 엽니다. 전화 및 알림 권한을 허용합니다.
 2. 설정 → 휴대전화 정보에서 *빌드 번호*를 7번 탭해 개발자 옵션을 켭니다.
@@ -58,7 +58,7 @@ Android 15 이상이 필요하며, Pixel 9 Pro에서 테스트했습니다. 초�
 4. 앱에서 **페어링 시작**을 누릅니다. 개발자 옵션이 열리고 무선 디버깅 항목이 강조 표시됩니다. 이 항목을 열어 **페어링 코드로 기기 페어링**을 누르고, 코드가 표시된 화면을 그대로 둡니다.
 5. 알림 창을 내려 **KT VoLTE 페어링** 알림에서 **코드 입력**을 누르고 6자리 코드를 입력합니다. 앱이 페어링 서비스를 찾지 못하면 `37123 482913`처럼 포트와 코드를 함께 입력합니다.
 
-   <img src="docs/screenshots/pairing-code.png" width="300" alt="6자리 Wi-Fi 페어링 코드가 표시된 Android의 기기 페어링 대화상자"> <img src="docs/screenshots/pairing-notification.png" width="300" alt="코드를 입력한 KT VoLTE 페어링 알림">
+   <img src="docs/screenshots/ko/pairing-code.png" width="300" alt="6자리 Wi-Fi 페어링 코드가 표시된 Android의 기기 페어링 대화상자"> <img src="docs/screenshots/ko/pairing-notification.png" width="300" alt="코드를 입력한 KT VoLTE 페어링 알림">
 
 6. 페어링이 끝나면 앱이 ADB 연결을 통해 다음 권한을 스스로 부여합니다.
    * `WRITE_SECURE_SETTINGS`: 무선 디버깅을 켜고 끄는 데 필요합니다.
@@ -96,7 +96,7 @@ Android 15 이상이 필요하며, Pixel 9 Pro에서 테스트했습니다. 초�
 
 ### 빠른 설정 타일
 
-<img src="docs/screenshots/tile.png" width="300" alt="사용 가능 상태를 표시하는 KT VoLTE 빠른 설정 타일">
+<img src="docs/screenshots/ko/tile.png" width="150" alt="사용 가능 상태를 표시하는 KT VoLTE 빠른 설정 타일">
 
 빠른 설정 편집 화면에서 *KT VoLTE* 타일을 추가할 수 있습니다. 타일에는 *사용 가능*, *적용됨*, *탭하여 적용* 중 하나가 표시됩니다. 타일을 누르면 앱이 열립니다. *탭하여 적용*이 표시되어 있을 때 누르면 설정도 함께 적용됩니다. 휴대전화가 잠겨 있으면 먼저 잠금을 해제해야 합니다.
 
@@ -110,7 +110,7 @@ Android에서는 Wi-Fi에 연결되어 있어야 무선 디버깅을 사용할 �
 
 **이 네트워크에서 항상 허용**을 선택한 Wi-Fi에서는 VoLTE가 자동으로 복원됩니다. 다른 Wi-Fi에서는 Android가 먼저 허용 여부를 묻습니다.
 
-<img src="docs/screenshots/allow-dialog.png" width="300" alt="이 네트워크에서 무선 디버깅을 허용할지 묻는 Android 대화상자">
+<img src="docs/screenshots/ko/allow-dialog.png" width="300" alt="이 네트워크에서 무선 디버깅을 허용할지 묻는 Android 대화상자">
 
 1분 안에 **허용**을 누르면 현재 연결에서 설정이 적용됩니다. **이 네트워크에서 항상 허용**도 선택하면 그 Wi-Fi에서는 다시 묻지 않습니다. 대화상자에 응답하지 않으면 앱이 알림을 표시합니다. 알림에서 **이 Wi-Fi에서 적용**을 누른 다음 **허용**을 누르세요. 알림에도 응답하지 않으면, 모바일 데이터가 켜져 있는 경우 현재 Wi-Fi를 벗어나 다른 Wi-Fi에 연결될 때 다시 시도합니다. 그 외에는 15분마다 확인합니다.
 
