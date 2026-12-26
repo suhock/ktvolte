@@ -106,6 +106,9 @@ enum class Headline {
     NOT_APPLIED,
 }
 
+/** How the status card looks: working, good news (the app is not needed), needs the user, or none of these. */
+enum class Tone { GOOD, NOTICE, ATTENTION, NEUTRAL }
+
 /** What the phone does with KT's own configuration, recorded before the app's first write after a boot. */
 enum class Native { UNKNOWN, VOLTE_OFF, NEEDS_UA, HAS_ALL }
 
@@ -137,6 +140,28 @@ object Status {
             else -> Headline.NOT_APPLIED
         }
     }
+
+    fun tone(headline: Headline): Tone = when (headline) {
+        Headline.READY -> Tone.GOOD
+
+        Headline.NOT_NEEDED -> Tone.NOTICE
+
+        Headline.NO_PERMISSION, Headline.NO_KT, Headline.AUTO_OFF, Headline.UNTRUSTED_WIFI -> Tone.ATTENTION
+
+        Headline.APPLIED, Headline.APPLYING, Headline.SETUP_NEEDED, Headline.NO_WIFI, Headline.NOT_APPLIED ->
+            Tone.NEUTRAL
+    }
+
+    /** False when Apply now could not work, or when the phone does not need it. */
+    fun canApply(headline: Headline): Boolean =
+        headline !in setOf(Headline.NO_PERMISSION, Headline.NO_KT, Headline.SETUP_NEEDED, Headline.NOT_NEEDED)
+
+    /** True when Apply now is the thing to do next, rather than an optional extra. */
+    fun applyIsNext(headline: Headline): Boolean =
+        headline in setOf(Headline.AUTO_OFF, Headline.UNTRUSTED_WIFI, Headline.NOT_APPLIED)
+
+    /** True when the settings are in place, so that applying them would only repeat it. */
+    fun alreadyApplied(headline: Headline): Boolean = headline in setOf(Headline.READY, Headline.APPLIED)
 
     /** Classifies KT's own values (no override of this app in place yet). */
     fun native(kt: List<Sub>): Native = when {

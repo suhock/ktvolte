@@ -9,6 +9,8 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 The build uses these pinned versions: Gradle 9.9.4 (wrapper, distribution SHA-256 `b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b`), Android Gradle Plugin 9.5.3, Kotlin 2.4.21 (Kadb 2.1.5 is compiled with Kotlin 2.4), Kadb 2.1.5, HiddenApiBypass 6.2, and kotlinx-coroutines 1.11.0.
 
+Debug builds also add a **Preview** icon to the launcher. It opens the main screen with made-up states, so you can check how each one looks without a KT SIM.
+
 ## Dependency verification
 
 Gradle checks every plugin and library it downloads against the SHA-256 checksums in `gradle/verification-metadata.xml`. It checks the Gradle distribution itself against `distributionSha256Sum` in `gradle/wrapper/gradle-wrapper.properties`. After you change a dependency, a plugin, or the Gradle version, regenerate the metadata file and review the changes:
@@ -44,7 +46,7 @@ Release builds are not debuggable. This is important because any ADB host could 
 When you push a `v<versionName>` tag, `.github/workflows/release.yml` builds the signed APK on GitHub and publishes it as a release:
 
 ```sh
-git tag v1.0.10 && git push origin v1.0.10
+git tag v1.1.0 && git push origin v1.1.0
 ```
 
 The tag must match `versionName` in `app/build.gradle.kts`, and `CHANGELOG.md` must have an entry for that version, which is used as the release notes. The release includes `KtVolte-<version>.apk` and its `.sha256` file. If you run the workflow manually (Actions → Release → Run workflow), it builds the same files and saves them as a workflow artifact, but does not publish a release.

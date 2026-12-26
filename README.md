@@ -9,7 +9,7 @@ A standalone Android app that gets VoLTE working on a Google Pixel with a KT SIM
 * **Automatic restore after a reboot.** When the phone connects to a Wi-Fi network you have trusted, the app turns VoLTE back on without any action from you.
 * **No computer needed for setup.** You pair the app with Android's wireless debugging once, and it grants itself the permissions it needs.
 * **Wireless debugging is not left on.** The app turns it on only when needed and then restores its previous state. The app makes no network requests.
-* **Checks whether you still need it.** After each reboot, the app checks whether KT's default settings on your phone already support VoLTE, and lets you know if they do.
+* **Checks whether you still need it.** After each reboot, the app checks whether your phone now has built-in support for KT VoLTE, and lets you know if it does.
 
 The app changes only two carrier config values for the KT SIM:
 
@@ -48,9 +48,9 @@ See [docs/TECHNICAL.md](docs/TECHNICAL.md) for implementation details, findings 
 
 ## Setup
 
-The app requires Android 15 or later and has been tested on a Pixel 9 Pro. You only need to set it up once, and you can do everything on the phone. The app shows a checklist with a button for each step until setup is complete.
+The app requires Android 15 or later and has been tested on a Pixel 9 Pro. You only need to set it up once, and you can do everything on the phone. Until setup is complete, the app shows a list of the steps and opens the one you need to do next.
 
-<img src="docs/screenshots/setup.png" width="300" alt="The setup checklist: phone access, notifications, Developer options, Wi-Fi, pairing, permissions, apply">
+<img src="docs/screenshots/setup.png" width="300" alt="The setup steps: phone access, notifications, Developer options, Wi-Fi, pairing, permissions, apply">
 
 1. Install the APK from the [latest release](https://github.com/suhock/ktvolte/releases/latest) and open **KT VoLTE**. Allow the phone and notification permissions.
 2. Turn on Developer options by going to Settings → About phone and tapping *Build number* seven times.
@@ -76,7 +76,9 @@ The app is available in English and Korean. It uses the phone's language unless 
 
 ## The app screen
 
-The line at the top shows the current status and anything you need to do, such as *VoLTE ready on KT*, *Waiting for Wi-Fi*, or *Not applied: this Wi-Fi isn't trusted*. The **Apply now** button is below it.
+The card at the top shows the current status and anything you need to do, such as *VoLTE ready on KT*, *Waiting for Wi-Fi*, or *Not applied: this Wi-Fi isn't trusted*. Its icon is green when VoLTE is ready and yellow when the app needs you to do something. The **Apply now** button is on the same card, and changes to **Apply again** once the settings are applied. If your phone now has built-in support for KT VoLTE, the card says *No longer needed*.
+
+The **Automatic restoration** switch controls whether the app restores the settings after a reboot. It is on by default.
 
 The **Details** section shows the information behind that status:
 
@@ -86,11 +88,11 @@ The **Details** section shows the information behind that status:
 | VoLTE setting | Whether Android reports the app's value for `carrier_volte_available_bool`: Applied / Not applied |
 | KT user agent | Whether Android reports the app's value for `ims.ims_user_agent_string`: Applied / Not applied |
 | VoLTE registration | The status reported by the IMS stack the last time the app ran since the phone started: Registered / Not registered / Unknown. This is the actual registration status, not the position of the VoLTE switch |
-| KT's own settings on this phone | KT's settings without the app's overrides, checked once after each reboot before the app makes any changes. If this says *VoLTE is off* or *VoLTE is on but the KT user agent is missing*, you need the app. If it says they are *already set*, you don't, and the status at the top will say so too. Until you restart the phone for the first time after installing the app, it says *Will be checked after the next restart* |
 | Last applied | The last time both values were written and verified |
-| Automatic restoration | Whether automatic restoration is turned on: On / Off |
 
-Below the details are buttons to **turn automatic restoration on or off**, **restore defaults**, and **show** or **share the diagnostic log**. Restoring defaults removes the overrides from the KT SIM slot and turns off automatic restoration. The shared log includes the app version, Android version, and SIM state, but does not include phone numbers or IDs.
+**Restore defaults**, below the details, removes the overrides from the KT SIM slot and turns off automatic restoration.
+
+The menu in the top-right corner lets you view or share the diagnostic log and open **About & licences**. A shared log includes the app version, Android version, and SIM state, but does not include phone numbers or IDs.
 
 ### Quick Settings tile
 

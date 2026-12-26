@@ -2,14 +2,12 @@ package net.suhock.ktvolte
 
 import android.app.Activity
 import android.os.Bundle
-import android.widget.ScrollView
 import android.widget.TextView
 
 /** Credits, adapted code, and the full text of every licence that covers the app (shipped in assets/). */
 class AboutActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = getString(R.string.about_title)
         val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         val text =
             buildString {
@@ -19,20 +17,8 @@ class AboutActivity : Activity() {
                     append(reflow(asset("licenses/$file")))
                 }
             }
-        val padding = (20 * resources.displayMetrics.density).toInt()
-        val view =
-            TextView(this).apply {
-                this.text = text
-                textSize = 14f
-                setTextIsSelectable(true)
-                setPadding(padding, padding, padding, padding)
-            }
-        setContentView(
-            ScrollView(this).apply {
-                fitsSystemWindows = true
-                addView(view)
-            },
-        )
+        setContentView(R.layout.activity_text)
+        findViewById<TextView>(R.id.text).text = text
     }
 
     private fun asset(path: String) = assets.open(path).bufferedReader().use { it.readText() }

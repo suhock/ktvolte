@@ -1,18 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:fitsSystemWindows="true">
 
     <LinearLayout
+        android:id="@+id/content"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingHorizontal="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="24dp">
 
-        <TextView android:id="@+id/headline" style="@style/Headline" />
-        <TextView android:id="@+id/detail" style="@style/Detail" />
-        <Button android:id="@+id/apply" style="@style/Action" android:text="@string/apply_now" />
+        <LinearLayout
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_status"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/status_badge"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_badge"
+                    android:importantForAccessibility="noHideDescendants">
+
+                    <ImageView
+                        android:id="@+id/status_icon"
+                        android:contentDescription="@null"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="center" />
+
+                    <ProgressBar
+                        android:id="@+id/status_progress"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="center"
+                        android:indeterminate="true"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <!-- As tall as the badge, so that a single line is centred on it. -->
+                    <TextView
+                        android:id="@+id/headline"
+                        style="@style/Headline"
+                        android:accessibilityLiveRegion="polite"
+                        android:gravity="center_vertical"
+                        android:minHeight="40dp" />
+                    <TextView android:id="@+id/detail" style="@style/Detail" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/apply"
+                style="@style/PillButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="20dp"
+                android:text="@string/apply_now" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/setup"
@@ -21,44 +85,71 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView style="@style/Section" android:text="@string/section_setup" />
             <LinearLayout
-                android:id="@+id/setup_steps"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:baselineAligned="true"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/Section"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/section_setup" />
+                <TextView
+                    android:id="@+id/setup_count"
+                    style="@style/Section"
+                    android:layout_width="wrap_content"
+                    android:accessibilityHeading="false"
+                    android:textColor="@color/text_secondary" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/setup_progress"
+                style="@android:style/Widget.DeviceDefault.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="8dp"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="16dp"
+                android:importantForAccessibility="no"
+                android:minHeight="8dp"
+                android:progressDrawable="@drawable/progress" />
+
+            <LinearLayout style="@style/Group">
+                <LinearLayout android:id="@+id/setup_steps" style="@style/Rows" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Group"
+            android:layout_marginTop="16dp">
+
+            <Switch
+                android:id="@+id/auto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_row"
+                android:lineBreakWordStyle="phrase"
+                android:minHeight="72dp"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="14dp"
+                android:switchPadding="16dp"
+                android:textColor="@color/text"
+                android:textSize="16sp"
+                android:thumb="@drawable/switch_thumb"
+                android:track="@drawable/switch_track" />
         </LinearLayout>
 
         <TextView style="@style/Section" android:text="@string/section_details" />
-        <TextView style="@style/Label" android:text="@string/label_sim" />
-        <TextView android:id="@+id/carrier" style="@style/Value" />
-        <TextView style="@style/Label" android:text="@string/label_volte" />
-        <TextView android:id="@+id/volte" style="@style/Value" />
-        <TextView style="@style/Label" android:text="@string/label_ua" />
-        <TextView android:id="@+id/ua" style="@style/Value" />
-        <TextView style="@style/Label" android:text="@string/label_ims" />
-        <TextView android:id="@+id/ims" style="@style/Value" />
-        <TextView style="@style/Label" android:text="@string/label_native" />
-        <TextView android:id="@+id/native_config" style="@style/Value" />
-        <TextView style="@style/Label" android:text="@string/label_last" />
-        <TextView android:id="@+id/last" style="@style/Value" />
-        <TextView style="@style/Label" android:text="@string/label_auto" />
-        <TextView android:id="@+id/auto_state" style="@style/Value" />
+        <LinearLayout style="@style/Group">
+            <LinearLayout android:id="@+id/details" style="@style/Rows" />
+        </LinearLayout>
 
-        <Button android:id="@+id/auto" style="@style/Action" />
-        <Button android:id="@+id/restore" style="@style/Action" android:text="@string/restore_defaults" />
-        <Button android:id="@+id/log_toggle" style="@style/Action" android:text="@string/show_log" />
-        <Button android:id="@+id/share_log" style="@style/Action" android:text="@string/share_log" />
-        <Button android:id="@+id/about" style="@style/Action" android:text="@string/about_title" />
-
-        <TextView
-            android:id="@+id/log"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:fontFamily="monospace"
-            android:textIsSelectable="true"
-            android:textSize="11sp"
-            android:visibility="gone" />
+        <Button
+            android:id="@+id/restore"
+            style="@style/TextButton"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:text="@string/restore_defaults" />
     </LinearLayout>
 </ScrollView>

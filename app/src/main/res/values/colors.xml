@@ -1,4 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="icon_bg">#E2231A</color>
+
+    <!-- Material You roles from the wallpaper (public since Android 14). -->
+    <color name="page">@android:color/system_surface_container_light</color>
+    <color name="card">@android:color/system_surface_bright_light</color>
+    <color name="text">@android:color/system_on_surface_light</color>
+    <color name="on_text">@android:color/system_surface_light</color>
+    <color name="text_secondary">@android:color/system_on_surface_variant_light</color>
+    <color name="outline">@android:color/system_outline_light</color>
+    <color name="track_off">@android:color/system_surface_container_highest_light</color>
+    <color name="accent">@android:color/system_primary_light</color>
+    <color name="on_accent">@android:color/system_on_primary_light</color>
+    <color name="notice">@android:color/system_tertiary_light</color>
+    <color name="on_notice">@android:color/system_on_tertiary_light</color>
+
+    <!-- The low (green) and medium (yellow) levels of Android 16's Settings banner. They don't follow the wallpaper, so
+         they mean the same on every phone. -->
+    <color name="good">#128937</color>
+    <color name="on_good">#FFFFFF</color>
+    <color name="attention">#FCBD00</color>
+    <color name="on_attention">#2F1400</color>
 </resources>

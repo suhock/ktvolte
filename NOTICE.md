@@ -45,6 +45,8 @@ AOSP (Apache-2.0) was the reference for the platform behaviour that this app rel
 * The source code of `ActivityManagerService`, `ActivityThread`, `AdbDebuggingManager`, `AdbService`, `CarrierConfigManager`, and `CarrierConfigLoader` was used to verify the behaviour described in `docs/TECHNICAL.md`. It was read through the LineageOS mirror (`lineage-23.0`/`lineage-24.0`).
 * Two other details came from general knowledge of AOSP and were verified on the Android 16 emulator. The first is the Settings extras `:settings:fragment_args_key` / `:settings:show_fragment_args` with the `toggle_adb_wireless` key, which open Developer options at Wireless debugging. The second is SystemUI's `WifiDebuggingActivity` ("Allow wireless debugging on this network?").
 
+The status badge (`bg_badge.xml`, `level_good.xml`, `level_attention.xml`) and its green and yellow were copied from the banner in AOSP's Settings library (`SettingsLib`, `android16-release`). The colour values come from [Material Components for Android](https://github.com/material-components/material-components-android) (Apache-2.0).
+
 ## Research sources
 
 The following sources explained how Android 17 hides the state of Developer options from third-party apps, so that `development_settings_enabled` and `adb_wifi_enabled` read as 0:

@@ -2,6 +2,25 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] - 2026-12-26
+
+### Added
+
+* The app's colours now follow the phone's wallpaper.
+
+### Changed
+
+* Redesigned the app's screen. The status is now a card with an icon that is green when VoLTE is ready and yellow when you need to do something, and automatic restoration is a switch.
+* Setup now opens one step at a time and shows how many are done.
+* The diagnostic log now has its own screen. It and **About & licences** are in the menu in the top-right corner.
+* The **Apply now** button says **Apply again** once the settings are applied.
+* **Apply now** and the setup steps are hidden when the phone has built-in support for KT VoLTE.
+* Korean text no longer breaks in the middle of a word.
+
+### Removed
+
+* The "KT's own settings on this phone" field. The app still tells you if you no longer need it.
+
 ## [1.0.10] - 2026-12-24
 
 ### Added
@@ -92,5 +111,6 @@ This was the first version released on GitHub.
 
 * First version. Applies the KT VoLTE settings and restores them after every reboot.
 
+[1.1.0]: https://github.com/suhock/ktvolte/compare/v1.0.10...v1.1.0
 [1.0.10]: https://github.com/suhock/ktvolte/compare/v1.0.9...v1.0.10
 [1.0.9]: https://github.com/suhock/ktvolte/releases/tag/v1.0.9

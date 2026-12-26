@@ -16,7 +16,7 @@ Before you start, make sure that the KT SIM or eSIM is active and that you have 
 3. Go to Developer options → Wireless debugging, turn it **on**, and select "Always allow on this network".
 4. In the app, tap **Start pairing**. This opens Developer options with Wireless debugging highlighted. Open it, tap **Pair device with pairing code**, and leave that dialog open.
 5. Pull down the notification shade, tap **Enter code** on the "Pair KT VoLTE" notification, enter the six-digit code, and send it. If the app says it couldn't find the pairing service, enter `PORT CODE` instead, using the port shown under "IP address & Port".
-6. Within about a minute, you should see the notification "KT VoLTE paired". The top of the app screen should then show *VoLTE ready on KT*. Under **Details**, *KT SIM* should show the correct slot, *VoLTE setting* and *KT user agent* should both be *Applied*, *VoLTE registration* should be *Registered (checked …)*, and *Automatic restoration* should be *On*. The log should contain `broker: … result=ok … verified=true`.
+6. Within about a minute, you should see the notification "KT VoLTE paired". The top of the app screen should then show *VoLTE ready on KT*. Under **Details**, *KT SIM* should show the correct slot, *VoLTE setting* and *KT user agent* should both be *Applied*, and *VoLTE registration* should be *Registered*. The **Automatic restoration** switch should be on. The log should contain `broker: … result=ok … verified=true`.
 7. **Check for crashes.** The app must stay open and responsive the whole time. If you have a PC connected, `adb logcat -b crash -d` must not show anything for `net.suhock.ktvolte`.
 8. You can now turn Wireless debugging off. The app will turn it on and off as needed.
 
@@ -66,9 +66,9 @@ The output should show `carrier_volte_available_bool = true` and the exact user 
 
 ## 7. Restore defaults
 
-1. Tap **Restore defaults**, and then tap **Restore** to confirm. The top of the screen should show *Not applied: automatic restoration is off*. Under **Details**, *VoLTE setting* and *KT user agent* should both be *Not applied*, *Automatic restoration* should be *Off*, and the log should contain `broker: … cleared=<subId> … result=ok`.
+1. Tap **Restore defaults**, and then tap **Restore** to confirm. The top of the screen should show *Not applied: automatic restoration is off*. Under **Details**, *VoLTE setting* and *KT user agent* should both be *Not applied*. The **Automatic restoration** switch should be off, and the log should contain `broker: … cleared=<subId> … result=ok`.
 2. Reboot the phone. The app should not apply anything, and the log should show `automatic restoration disabled`.
-3. Tap **Turn on automatic restoration**. The settings should be applied again if you are on a trusted Wi-Fi network.
+3. Turn on **Automatic restoration**. The settings should be applied again if you are on a trusted Wi-Fi network.
 
 ## 8. Long uptime (pairing expiry)
 

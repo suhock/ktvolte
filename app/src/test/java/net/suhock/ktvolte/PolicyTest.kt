@@ -220,6 +220,37 @@ class StatusTest {
         assertEquals(Headline.NOT_APPLIED, headline())
     }
 
+    @Test fun yellowOnlyWhenTheUserHasToAct() {
+        val yellow = Headline.entries.filter { Status.tone(it) == Tone.ATTENTION }
+        assertEquals(
+            listOf(Headline.NO_PERMISSION, Headline.NO_KT, Headline.AUTO_OFF, Headline.UNTRUSTED_WIFI),
+            yellow,
+        )
+    }
+
+    @Test fun readyAndNotNeededLookDifferent() {
+        assertEquals(listOf(Headline.READY), Headline.entries.filter { Status.tone(it) == Tone.GOOD })
+        assertEquals(listOf(Headline.NOT_NEEDED), Headline.entries.filter { Status.tone(it) == Tone.NOTICE })
+    }
+
+    @Test fun applyIsProminentOnlyWhenTheSettingsAreMissing() {
+        assertEquals(
+            listOf(Headline.AUTO_OFF, Headline.UNTRUSTED_WIFI, Headline.NOT_APPLIED),
+            Headline.entries.filter { Status.applyIsNext(it) },
+        )
+    }
+
+    @Test fun applyIsHiddenWhenItCannotWorkOrIsNotNeeded() {
+        assertEquals(
+            listOf(Headline.NO_PERMISSION, Headline.NO_KT, Headline.NOT_NEEDED, Headline.SETUP_NEEDED),
+            Headline.entries.filterNot { Status.canApply(it) },
+        )
+    }
+
+    @Test fun applyIsARepeatOnceTheSettingsAreInPlace() {
+        assertEquals(listOf(Headline.READY, Headline.APPLIED), Headline.entries.filter { Status.alreadyApplied(it) })
+    }
+
     @Test fun nativeClassification() {
         assertEquals(Native.UNKNOWN, Status.native(emptyList()))
         assertEquals(Native.VOLTE_OFF, Status.native(listOf(kt.copy(volte = false))))

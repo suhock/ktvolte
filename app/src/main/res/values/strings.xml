@@ -8,7 +8,7 @@
     <string name="head_no_kt">No KT SIM found</string>
     <string name="detail_no_kt">Insert a KT SIM or turn on the KT eSIM.</string>
     <string name="head_not_needed">No longer needed</string>
-    <string name="detail_not_needed">KT\'s own settings on this phone now include VoLTE and the KT user agent. You can turn off automatic restoration or uninstall the app.</string>
+    <string name="detail_not_needed">This phone now has built-in support for KT VoLTE. You can turn off automatic restoration or uninstall the app.</string>
     <string name="head_ready">VoLTE ready on KT</string>
     <string name="detail_ready">The settings are applied and VoLTE is registered with KT.</string>
     <string name="head_applied">KT settings applied</string>
@@ -29,12 +29,11 @@
 
     <!-- Buttons. -->
     <string name="apply_now">Apply now</string>
-    <string name="auto_disable">Turn off automatic restoration</string>
-    <string name="auto_enable">Turn on automatic restoration</string>
+    <string name="apply_again">Apply again</string>
     <string name="restore_defaults">Restore defaults</string>
-    <string name="show_log">Show diagnostic log</string>
-    <string name="hide_log">Hide diagnostic log</string>
     <string name="share_log">Share diagnostic log</string>
+    <string name="log_title">Diagnostic log</string>
+    <string name="log_empty">The log is empty.</string>
 
     <!-- Details section. -->
     <string name="section_details">Details</string>
@@ -42,25 +41,20 @@
     <string name="label_volte">VoLTE setting</string>
     <string name="label_ua">KT user agent</string>
     <string name="label_ims">VoLTE registration</string>
-    <string name="label_native">KT\'s own settings on this phone</string>
     <string name="label_last">Last applied</string>
     <string name="label_auto">Automatic restoration</string>
+    <string name="auto_summary">Restores the settings after the phone is restarted.</string>
     <string name="value_applied">Applied</string>
     <string name="value_missing">Not applied</string>
     <string name="value_none">–</string>
     <string name="value_unknown">Unknown</string>
     <string name="value_never">Never</string>
-    <string name="value_on">On</string>
-    <string name="value_off">Off</string>
     <string name="value_no_permission">Unknown (no phone access)</string>
-    <string name="value_registered">Registered (checked %1$s)</string>
-    <string name="value_not_registered">Not registered (checked %1$s)</string>
+    <string name="value_registered">Registered</string>
+    <string name="value_not_registered">Not registered</string>
+    <string name="checked_at">Checked %1$s</string>
     <string name="value_slot_sim">Slot %1$d SIM</string>
     <string name="value_slot_esim">Slot %1$d eSIM</string>
-    <string name="native_unknown">Will be checked after the next restart</string>
-    <string name="native_volte_off">VoLTE is off, so you need this app</string>
-    <string name="native_needs_ua">VoLTE is on but the KT user agent is missing, so you need this app</string>
-    <string name="native_has_all">VoLTE and the KT user agent are already set, so you don\'t need this app</string>
 
     <!-- Restore defaults dialog. -->
     <string name="restore_title">Restore defaults?</string>
@@ -70,6 +64,9 @@
 
     <!-- Setup checklist. -->
     <string name="section_setup">Setup</string>
+    <string name="setup_count">%1$d of %2$d done</string>
+    <string name="step_number" translatable="false">%1$d</string>
+    <string name="step_done">Done</string>
     <string name="step_phone">Allow phone access</string>
     <string name="step_phone_detail">The app needs this to find your KT SIM.</string>
     <string name="step_notifications">Allow notifications</string>
@@ -90,10 +87,6 @@
     <string name="action_wifi">Wi-Fi settings</string>
     <string name="action_pair">Start pairing</string>
     <string name="action_retry">Retry</string>
-    <string name="done_mark" translatable="false">✓</string>
-    <string name="todo_mark" translatable="false">○</string>
-    <string name="unknown_mark" translatable="false">?</string>
-    <string name="step_line" translatable="false">%1$s  %2$s</string>
 
     <!-- Notifications. -->
     <string name="channel_action">Needs your action</string>

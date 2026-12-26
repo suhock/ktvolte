@@ -58,7 +58,9 @@ LIBRARIES INCLUDED IN THE APP
 ALSO HELPFUL
 
 • The Android Open Source Project (Apache-2.0): the telephony, ADB, Settings
-  and SystemUI sources and behaviour this app relies on.
+  and SystemUI sources and behaviour this app relies on, and the status
+  badge from the Settings app. Its colours come from Material Components
+  for Android, by Google (Apache-2.0).
 • Reports by the authors of porter, JemRec, freeRASP and LADB, and an
   article by ssmapps, which explained how Android 17 hides Developer options
   from apps.
